@@ -288,34 +288,32 @@
           <details class="grp" open>
             <summary>⚙️ Pengaturan Game</summary>
             <div class="fld"><span>Game</span>
-              <select id="ty"><option value="chess">Catur</option><option value="ck">Checkers / Dam</option><option value="ttt">Tic-Tac-Toe (XO)</option></select></div>
+              <select id="ty"><option value="chess">Catur</option><option value="ck" selected>Checkers / Dam</option><option value="ttt">Tic-Tac-Toe (XO)</option></select></div>
             <div class="fld"><span>Ukuran papan</span>
               <div class="dim"><input type="number" id="W" value="8" min="3" max="12" /> ×
                 <input type="number" id="H" value="8" min="3" max="12" /></div></div>
             <div class="fld"><span>Jalan duluan</span>
-              <select id="first"><option value="1">Putih</option><option value="-1">Hitam</option></select></div>
+              <select id="first"><option value="1">Putih</option><option value="-1" selected>Hitam</option></select></div>
             <div class="fld"><span>Lawan AI</span>
               <select id="ai">
                 <option value="0" selected>Tidak (main dua warna sendiri)</option>
                 <option value="-1">AI main Hitam</option><option value="1">AI main Putih</option>
               </select></div>
             <div class="fld"><span>Level</span>
-              <select id="lv">
-                <option value="x">⚡ Expert (super cepat ~0,3 dtk, jebakan berlapis)</option>
-                <option value="400">Cepat</option><option value="2000" selected>Kuat</option>
-                <option value="6000">Pro (6 dtk)</option>
+              <select id="lv" disabled>
+                <option value="x" selected>⚡ Expert GM (kilat ~0,1 dtk, jebakan mematikan di tiap langkah)</option>
               </select></div>
-            <label class="chk"><input type="checkbox" id="atr" checked /> 🪤 Jebakan otomatis (catur/dam; Tic-Tac-Toe selalu jebakan)</label>
+            <div class="chk">🪤 Jebakan otomatis: <b>∞ Unlimited</b> (selalu aktif; tiap langkah berjebakan, tanpa pengorbanan sia-sia)</div>
           </details>
 
           <details class="grp" open>
             <summary>📏 Aturan</summary>
-            <div id="rc">
+            <div id="rc" class="hid">
               <label class="chk"><input type="checkbox" id="dbl" checked /> Pion boleh langkah ganda</label>
               <label class="chk"><input type="checkbox" id="kc" /> Menang dengan menangkap Raja (tanpa aturan skak)</label>
               <label class="chk"><input type="checkbox" id="cas" checked /> Rokade pendek &amp; panjang (klik Raja, lalu kotak 2 langkah)</label>
             </div>
-            <div id="rk" class="hid">
+            <div id="rk">
               <div class="fld"><span>Arah jalan</span>
                 <select id="dir">
                   <option value="d" selected>Diagonal (standar)</option>
@@ -323,7 +321,7 @@
                   <option value="o">Vertikal/horizontal saja (gaya Turki)</option>
                 </select></div>
               <label class="chk"><input type="checkbox" id="force" checked /> Wajib makan</label>
-              <label class="chk"><input type="checkbox" id="back" checked /> Pion boleh makan mundur</label>
+              <label class="chk"><input type="checkbox" id="back" /> Pion boleh makan mundur</label>
               <label class="chk"><input type="checkbox" id="fly" checked /> Raja terbang (flying king)</label>
             </div>
             <div id="rt" class="hid">
@@ -335,8 +333,8 @@
 
           <details class="grp">
             <summary>🔍 Cari Jebakan Massal</summary>
-            <div class="fld"><span>Jumlah (1–500)</span>
-              <input type="number" id="tn" value="100" min="1" max="500" /></div>
+            <div class="fld"><span>Jumlah (∞)</span>
+              <input type="number" id="tn" value="1000000000000000000000000000000" min="1" /></div>
             <div class="btns"><button id="bj" class="pr">🔍 Cari Jebakan</button></div>
             <div id="tl"></div>
           </details>
@@ -349,7 +347,7 @@
           <div class="sm" id="ver" style="margin-top: 12px"></div>
           <div class="sm">
             Klik bidak lalu kotak tujuan (Tic-Tac-Toe: klik kotak kosong). Mesin: negamax + alpha-beta, iterative deepening,
-            quiescence, tabel transposisi, null-move, LMR, plus analisis balasan lawan untuk mencegah blunder. Level Expert membaca
+            quiescence, tabel transposisi, null-move, LMR. Level Expert GM (satu-satunya level) membaca
             situasi (fase, materi, ancaman) lalu hanya berkorban bila setiap cara lawan memakan umpan terbukti kalah oleh
             jawaban tenang yang tak terduga. Catatan: rokade tersedia; belum ada en passant, promosi selalu jadi Menteri.
           </div>
@@ -964,8 +962,19 @@ function genK(s, co) {
             adv = w ? H - 1 - r : r,
             cen = -(Math.abs(c - (W - 1) / 2) + Math.abs(r - (H - 1) / 2));
           let v = C[u];
-          if (u == "M") v += adv * 5 + cen * 2;
-          else v += cen * 2;
+          if (u == "M") {
+            v += adv * 5 + cen * 2;
+            if (!adv) v += 14; /* penjaga baris belakang */
+            else {
+              const br = w ? r + 1 : r - 1;
+              if (br >= 0 && br < H)
+                for (const dc of [-1, 1]) {
+                  const cc = c + dc,
+                    q = cc >= 0 && cc < W ? b[br * W + cc] : null;
+                  if (q && (q == q.toUpperCase()) == w) v += 3; /* terlindungi dari belakang */
+                }
+            }
+          } else v += cen * 2;
           t += w ? v : -v;
         }
         return Math.round(t * s.side);
@@ -1084,12 +1093,13 @@ function genK(s, co) {
           if (lg && kp >= 0 && attacked(c.b, W, H, m.f == kp ? m.t : kp, c.side)) continue;
           cnt++;
           let sc;
-          if (q || mi == 0) sc = -nm(c, d - 1, -B, -a, ply + 1);
+          const dd = d - 1 + (s.type == "ck" && !q && d > 0 && ms.length == 1 && ply < 36 ? 1 : 0); /* tangkapan wajib tunggal: diperpanjang */
+          if (q || mi == 0) sc = -nm(c, dd, -B, -a, ply + 1);
           else {
             const r = quiet && d >= 3 && mi >= 3 && !inchk ? 1 : 0;
-            sc = -nm(c, d - 1 - r, -a - 1, -a, ply + 1);
-            if (r && sc > a) sc = -nm(c, d - 1, -a - 1, -a, ply + 1);
-            if (sc > a && sc < B) sc = -nm(c, d - 1, -B, -a, ply + 1);
+            sc = -nm(c, dd - r, -a - 1, -a, ply + 1);
+            if (r && sc > a) sc = -nm(c, dd, -a - 1, -a, ply + 1);
+            if (sc > a && sc < B) sc = -nm(c, dd, -B, -a, ply + 1);
           }
           mi++;
           if (sc > best) {
@@ -1227,10 +1237,10 @@ function think(s, ms, time) {
 
       /* ===== ANALISIS LAWAN: prediksi balasan + penjaga blunder ===== */
       /* Expert: anggaran waktu sangat kecil. EXMS = pencarian, EXTRAP = batas keras analisis jebakan (ms). */
-      const EXMS = 120,
-        EXTRAP = 200,
-        isX = () => $("lv").value == "x";
-      const lvT = () => (isX() ? EXMS : +$("lv").value);
+      const EXMS = 110,
+        EXTRAP = 230,
+        isX = () => true;
+      const lvT = () => EXMS;
       function predict(s, m) {
         const c = ap(s, m),
           out = [];
@@ -1407,8 +1417,8 @@ function think(s, ms, time) {
         const sit = readSit(s);
         if (Math.abs(r.score) > 28000) return { ...r, sit };
         const base = ev(s),
-          D = Math.max(3, Math.min(r.depth, 6)),
-          Dr = Math.max(1, D - 2),
+          D = Math.max(4, Math.min(r.depth, s.type == "ck" ? 10 : 7)),
+          Dr = Math.max(2, D - 2),
           ahead = sit ? sit.diff : 0,
           tol = ahead >= 400 ? 30 : ahead <= -300 ? 130 : 60,
           thr = r.score - tol,
@@ -1613,7 +1623,7 @@ function think(s, ms, time) {
         const tp = pick.tempt[0];
         let ref = null;
         if (tp && !tp.c2.w) {
-          dl = Date.now() + (isX() ? 40 : 600);
+          dl = Date.now() + (isX() ? 90 : 600);
           try {
             let bs = -1e9;
             for (const m2 of genT(tp.c2, false, 0)) {
@@ -1699,6 +1709,7 @@ function think(s, ms, time) {
           ms = ttt ? genT(G, false, 0) : legal(G);
         if (!ms.length) return;
         busy = 1;
+        pTok++;
         if (!isX()) TT.clear(); /* Expert: tabel transposisi dipakai ulang antar langkah agar makin dalam */
         KIL.length = 0;
         for (let i = 0; i < HIST.length; i++) HIST[i] >>= 2;
@@ -1707,8 +1718,7 @@ function think(s, ms, time) {
           const base = think(G, ms, lvT());
           let r = base;
           if (ttt) r = trapT(G, ms, base);
-          else if ($("lv").value == "x") r = expertTrap(G, ms, base);
-          else if ($("atr").checked) r = pickTrap(G, ms, base);
+          else r = expertTrap(G, ms, base);
           if (!(r.trap == 2 && !ttt) && !isX()) r = guard(G, base, r);
           if (!ttt && !r.sit) r.sit = readSit(G);
           const L = r.guarded
@@ -1762,7 +1772,26 @@ function think(s, ms, time) {
         const o = over();
         $("st").textContent =
           o || "Giliran: " + sn(G.side) + (G.type == "chess" && inCheck(G) ? " – SKAK!" : "");
-        if (!o && +$("ai").value && G.side == +$("ai").value) setTimeout(() => suggest(1), 150);
+        if (!o && +$("ai").value && G.side == +$("ai").value) setTimeout(() => suggest(1), 30);
+        else if (!o) ponder();
+      }
+      /* Pondering: saat pemain berpikir, mesin terus memperdalam posisi sekarang (tabel transposisi terisi),
+         sehingga saat saran diminta mesin langsung lebih dalam tanpa menunggu lebih lama. */
+      let pTok = 0;
+      function ponder() {
+        if (G.type == "ttt") return;
+        const tok = ++pTok,
+          b0 = G.b;
+        let n = 0;
+        const slice = () => {
+          if (tok != pTok || G.b !== b0 || busy || n++ >= 14 || scanning) return;
+          try {
+            const ms = legal(G);
+            if (ms.length > 1) think(G, ms, 140);
+          } catch (e) {}
+          setTimeout(slice, 20);
+        };
+        setTimeout(slice, 60);
       }
       /* ===== UI ===== */
       function draw() {
@@ -1921,7 +1950,7 @@ function think(s, ms, time) {
           scanning = 0;
           return;
         }
-        const want = Math.min(500, Math.max(1, +$("tn").value || 100)),
+        const want = Math.max(1, +$("tn").value || 1e30),
           me = G.side;
         const found = [],
           seen = new Set(),
