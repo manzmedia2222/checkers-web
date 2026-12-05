@@ -949,20 +949,29 @@ function genK(s, co) {
       function ev(s) {
         if (s.type == "ttt") return evT(s);
         if (s.type == "chess") return evC(s);
-        const { b, W, H } = s;
-        let t = 0;
+        const { b, W, H } = s,
+          KV = s.R.fly ? 360 : 300,
+          cx = (W - 1) / 2,
+          cy = (H - 1) / 2;
+        let t = 0,
+          nw = 0,
+          nb = 0,
+          kw = 0,
+          kb = 0;
         for (let i = 0; i < b.length; i++) {
           const p = b[i];
           if (!p) continue;
-          const w = own(p, 1),
-            u = p.toUpperCase(),
+          const w = p == p.toUpperCase(),
             r = (i / W) | 0,
             c = i % W,
             adv = w ? H - 1 - r : r,
-            cen = -(Math.abs(c - (W - 1) / 2) + Math.abs(r - (H - 1) / 2));
-          let v = C[u];
-          if (u == "M") {
-            v += adv * 5 + cen * 2;
+            cen = -(Math.abs(c - cx) + Math.abs(r - cy));
+          let v;
+          if (p == "M" || p == "m") {
+            v = 100 + adv * 5 + cen * 2;
+            if (w) nw++;
+            else nb++;
+            if (c == 0 || c == W - 1) v -= 6; /* bidak tepi kurang gerak */
             if (!adv) v += 14; /* penjaga baris belakang */
             else {
               const br = w ? r + 1 : r - 1;
@@ -973,8 +982,46 @@ function genK(s, co) {
                   if (q && (q == q.toUpperCase()) == w) v += 3; /* terlindungi dari belakang */
                 }
             }
-          } else v += cen * 2;
+            const fr = w ? r - 1 : r + 1;
+            if (fr >= 0 && fr < H)
+              for (const dc of [-1, 1]) {
+                const cc = c + dc;
+                if (cc >= 0 && cc < W && !b[fr * W + cc]) v += 3; /* ruang maju */
+              }
+            if (adv == H - 2) v += 12; /* satu langkah dari jadi Raja */
+          } else {
+            v = KV + cen * 3;
+            if (w) kw++;
+            else kb++;
+            if (c == 0 || c == W - 1 || r == 0 || r == H - 1) v -= 8;
+            for (const dr of [-1, 1])
+              for (const dc of [-1, 1]) {
+                const rr = r + dr,
+                  cc = c + dc;
+                if (rr >= 0 && rr < H && cc >= 0 && cc < W && !b[rr * W + cc]) v += 2; /* mobilitas Raja */
+              }
+          }
           t += w ? v : -v;
+        }
+        /* akhir permainan: pihak unggul mendekatkan Raja ke lawan untuk memaksa */
+        if (nw + nb + kw + kb <= 10 && kw + kb > 0) {
+          const diff = nw + kw * 3 - (nb + kb * 3);
+          if (diff >= 2 || diff <= -2) {
+            const lead = diff > 0,
+              md = Math.min(12, 2 * Math.max(W, H));
+            let best = 99;
+            for (let i = 0; i < b.length; i++) {
+              const p = b[i];
+              if (!p || p.toUpperCase() != "K" || p == p.toUpperCase() != lead) continue;
+              for (let j = 0; j < b.length; j++) {
+                const q = b[j];
+                if (!q || q == q.toUpperCase() == lead) continue;
+                const d = Math.abs(((i / W) | 0) - ((j / W) | 0)) + Math.abs((i % W) - (j % W));
+                if (d < best) best = d;
+              }
+            }
+            if (best < 99) t += (lead ? 1 : -1) * (md - Math.min(md, best)) * 4;
+          }
         }
         return Math.round(t * s.side);
       }
@@ -1236,8 +1283,8 @@ function think(s, ms, time) {
 
       /* ===== ANALISIS LAWAN: prediksi balasan + penjaga blunder ===== */
       /* Expert: anggaran waktu sangat kecil. EXMS = pencarian, EXTRAP = batas keras analisis jebakan (ms). */
-      const EXMS = 110,
-        EXTRAP = 230,
+      const EXMS = 380,
+        EXTRAP = 320,
         isX = () => SG;
       /* SG=1: giliran warna yang dipilih pemain -> Expert penuh.
          Warna lawan / bila tidak memilih -> mesin biasa (singkat, tanpa jebakan, tidak diperkuat). */
