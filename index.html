@@ -292,12 +292,11 @@
             <div class="fld"><span>Ukuran papan</span>
               <div class="dim"><input type="number" id="W" value="8" min="3" max="12" /> ×
                 <input type="number" id="H" value="8" min="3" max="12" /></div></div>
-            <div class="fld"><span>Jalan duluan</span>
-              <select id="first"><option value="1">Putih</option><option value="-1" selected>Hitam</option></select></div>
-            <div class="fld"><span>Lawan AI</span>
-              <select id="ai">
-                <option value="0" selected>Tidak (main dua warna sendiri)</option>
-                <option value="-1">AI main Hitam</option><option value="1">AI main Putih</option>
+            <div class="fld"><span>Aku main sebagai</span>
+              <select id="me">
+                <option value="1">⚪ Putih (saran Putih diperkuat)</option>
+                <option value="-1" selected>⚫ Hitam (saran Hitam diperkuat)</option>
+                <option value="0">Tidak memilih (saran biasa)</option>
               </select></div>
             <div class="fld"><span>Level</span>
               <select id="lv" disabled>
@@ -322,7 +321,7 @@
                 </select></div>
               <label class="chk"><input type="checkbox" id="force" checked /> Wajib makan</label>
               <label class="chk"><input type="checkbox" id="back" /> Pion boleh makan mundur</label>
-              <label class="chk"><input type="checkbox" id="fly" checked /> Raja terbang (flying king)</label>
+              <label class="chk"><input type="checkbox" id="fly" /> Raja terbang (flying king)</label>
             </div>
             <div id="rt" class="hid">
               <div class="fld"><span>Menang jika</span>
@@ -460,11 +459,11 @@
             k,
           },
           b: setup(t, W, H, $("dir").value),
-          side: +$("first").value,
+          side: tt ? 1 : -1 /* Hitam jalan duluan; "Ganti Giliran" bebas mengubahnya */,
           cr: t == "chess" ? 15 : 0,
           hist: [],
           last: null,
-          flip: G ? G.flip : 0,
+          flip: tt ? 0 : !G || G.type != t ? (+$("me").value == -1 ? 1 : 0) : G.flip,
         };
         sel = hint = hintM = null;
         TT.clear();
@@ -1239,8 +1238,12 @@ function think(s, ms, time) {
       /* Expert: anggaran waktu sangat kecil. EXMS = pencarian, EXTRAP = batas keras analisis jebakan (ms). */
       const EXMS = 110,
         EXTRAP = 230,
-        isX = () => true;
-      const lvT = () => EXMS;
+        isX = () => SG;
+      /* SG=1: giliran warna yang dipilih pemain -> Expert penuh.
+         Warna lawan / bila tidak memilih -> mesin biasa (singkat, tanpa jebakan, tidak diperkuat). */
+      let SG = 1;
+      const meV = () => +$("me").value,
+        lvT = () => (SG ? EXMS : 25);
       function predict(s, m) {
         const c = ap(s, m),
           out = [];
@@ -1710,16 +1713,14 @@ function think(s, ms, time) {
         if (!ms.length) return;
         busy = 1;
         pTok++;
-        if (!isX()) TT.clear(); /* Expert: tabel transposisi dipakai ulang antar langkah agar makin dalam */
+        SG = meV() != 0 && G.side == meV() ? 1 : 0;
         KIL.length = 0;
         for (let i = 0; i < HIST.length; i++) HIST[i] >>= 2;
         $("info").textContent = "Mesin berpikir…";
         setTimeout(() => {
           const base = think(G, ms, lvT());
           let r = base;
-          if (ttt) r = trapT(G, ms, base);
-          else r = expertTrap(G, ms, base);
-          if (!(r.trap == 2 && !ttt) && !isX()) r = guard(G, base, r);
+          if (SG) r = ttt ? trapT(G, ms, base) : expertTrap(G, ms, base);
           if (!ttt && !r.sit) r.sit = readSit(G);
           const L = r.guarded
             ? ["Dijaga dari blunder", "Umpan dibatalkan karena balasan lawan berisiko; dipakai langkah terbaik.", "#2980b9"]
@@ -1772,8 +1773,7 @@ function think(s, ms, time) {
         const o = over();
         $("st").textContent =
           o || "Giliran: " + sn(G.side) + (G.type == "chess" && inCheck(G) ? " – SKAK!" : "");
-        if (!o && +$("ai").value && G.side == +$("ai").value) setTimeout(() => suggest(1), 30);
-        else if (!o) ponder();
+        if (!o && meV() && G.side == meV()) ponder(); /* tidak ada gerakan otomatis: semua bidak digerakkan pemain */
       }
       /* Pondering: saat pemain berpikir, mesin terus memperdalam posisi sekarang (tabel transposisi terisi),
          sehingga saat saran diminta mesin langsung lebih dalam tanpa menunggu lebih lama. */
@@ -1848,17 +1848,13 @@ function think(s, ms, time) {
       /* ===== EVENT ===== */
       function labels() {
         const t = $("ty").value == "ttt",
-          f = $("first").options,
-          a = $("ai").options;
-        f[0].text = t ? "X" : "Putih";
-        f[1].text = t ? "O" : "Hitam";
-        a[1].text = t ? "AI main O" : "AI main Hitam";
-        a[2].text = t ? "AI main X" : "AI main Putih";
+          a = $("me").options;
+        a[0].text = t ? "X (saran X diperkuat)" : "⚪ Putih (saran Putih diperkuat)";
+        a[1].text = t ? "O (saran O diperkuat)" : "⚫ Hitam (saran Hitam diperkuat)";
       }
       $("bd").onclick = (e) => {
         const d = e.target.closest(".sq");
         if (!d || busy || over()) return;
-        if (+$("ai").value && G.side == +$("ai").value) return;
         const i = +d.dataset.i,
           ms = legal(G);
         if (G.type == "ttt") {
@@ -1886,14 +1882,21 @@ function think(s, ms, time) {
         draw();
         after();
       };
-      $("first").onchange = $("ai").onchange = mk;
+      /* pilihan warna pemain: AI memegang warna lawan; papan diputar agar warna pemain ada di bawah */
+      $("me").onchange = () => {
+        mk();
+        if (G.type != "ttt") {
+          G.flip = meV() == -1 ? 1 : 0;
+          draw();
+        }
+      };
       $("bf").onclick = () => {
         G.flip ^= 1;
         draw();
       };
       $("bu").onclick = () => {
         if (busy) return;
-        let n = +$("ai").value && G.hist.length > 1 ? 2 : 1;
+        let n = 1;
         while (n-- && G.hist.length) {
           const h = G.hist.pop();
           G.b = h.b;
