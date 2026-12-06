@@ -1082,7 +1082,560 @@ function genK(s, co) {
       }
       /* ===== MESIN PENCARI: negamax + alpha-beta + PVS + tabel transposisi + killer
          + null-move + LMR + perpanjangan skak + deteksi mat/stalemate yang benar ===== */
+      /* ===== MESIN DAM CEPAT: papan Int8Array, make/unmake, Zobrist, tabel transposisi numerik =====
+         Dipakai untuk semua pencarian Checkers (think + analisis jebakan lewat nm). Aturan sama dengan genK. */
+      const FMAXC = 12,
+        FST = 5 + 2 * FMAXC,
+        FMAXM = 128,
+        FMAXP = 100;
+      const FMV = new Int16Array(FMAXP * FMAXM * FST),
+        FSC = new Int32Array(FMAXP * FMAXM),
+        FTMP = new Int16Array(FST);
+      let FB = new Int8Array(144),
+        FW = 8,
+        FH = 8,
+        FN = 64,
+        FFly = 0,
+        FBack = 0,
+        FForce = 1,
+        FND = 4,
+        FDR = [],
+        FDC = [],
+        FSIG = "",
+        FSH1 = 0,
+        FSH2 = 0,
+        FH1 = 0,
+        FH2 = 0,
+        FOFF = 0,
+        fstop = 0,
+        gSide = 1,
+        gCnt = 0,
+        gOrig = 0,
+        gBase = 0,
+        FKV = 300,
+        FMDT = 12;
+      const FZ1 = new Int32Array(144 * 5),
+        FZ2 = new Int32Array(144 * 5);
+      let FS1 = 0,
+        FS2 = 0;
+      (function () {
+        let x = 0x9e3779b9 | 0;
+        const r = () => {
+          x ^= x << 13;
+          x ^= x >>> 17;
+          x ^= x << 5;
+          return x | 0;
+        };
+        for (let i = 0; i < FZ1.length; i++) {
+          FZ1[i] = r();
+          FZ2[i] = r();
+        }
+        FS1 = r();
+        FS2 = r();
+      })();
+      const FTS = 1 << 20,
+        TK = new Int32Array(FTS),
+        TV = new Int16Array(FTS),
+        TD = new Int8Array(FTS).fill(-128),
+        TF = new Uint8Array(FTS),
+        TM = new Int32Array(FTS),
+        FHIST = new Int32Array(144 * 144),
+        FK1 = new Int32Array(FMAXP),
+        FK2 = new Int32Array(FMAXP),
+        FCI = new Int16Array(FMAXC + 2),
+        FCP = new Int8Array(FMAXC + 2),
+        FTAKEN = new Uint8Array(144);
+      /* tabel evaluasi statis per ukuran papan */
+      let FMW = new Float64Array(144),
+        FMB = new Float64Array(144),
+        FKB = new Float64Array(144),
+        FBHW = new Int16Array(288),
+        FBHB = new Int16Array(288),
+        FAHW = new Int16Array(288),
+        FAHB = new Int16Array(288),
+        FKN = new Int16Array(576);
+      function fbuild(W, H, fly) {
+        FKV = fly ? 360 : 300;
+        FMDT = Math.min(12, 2 * Math.max(W, H));
+        const cx = (W - 1) / 2,
+          cy = (H - 1) / 2,
+          inb = (r, c) => r >= 0 && c >= 0 && r < H && c < W;
+        for (let i = 0; i < W * H; i++) {
+          const r = (i / W) | 0,
+            c = i % W,
+            cen = -(Math.abs(c - cx) + Math.abs(r - cy)),
+            edge = c == 0 || c == W - 1 ? 6 : 0,
+            advW = H - 1 - r,
+            advB = r;
+          FMW[i] = 100 + advW * 5 + cen * 2 - edge + (advW == 0 ? 14 : 0) + (advW == H - 2 ? 12 : 0);
+          FMB[i] = 100 + advB * 5 + cen * 2 - edge + (advB == 0 ? 14 : 0) + (advB == H - 2 ? 12 : 0);
+          FKB[i] = FKV + cen * 3 - (c == 0 || c == W - 1 || r == 0 || r == H - 1 ? 8 : 0);
+          for (let k = 0; k < 2; k++) {
+            const dc = k ? 1 : -1;
+            FBHW[i * 2 + k] = inb(r + 1, c + dc) && advW > 0 ? (r + 1) * W + c + dc : -1;
+            FBHB[i * 2 + k] = inb(r - 1, c + dc) && advB > 0 ? (r - 1) * W + c + dc : -1;
+            FAHW[i * 2 + k] = inb(r - 1, c + dc) ? (r - 1) * W + c + dc : -1;
+            FAHB[i * 2 + k] = inb(r + 1, c + dc) ? (r + 1) * W + c + dc : -1;
+          }
+          let q = 0;
+          for (const dr of [-1, 1]) for (const dc of [-1, 1]) FKN[i * 4 + q++] = inb(r + dr, c + dc) ? (r + dr) * W + c + dc : -1;
+        }
+      }
+      function fev(side) {
+        let t = 0,
+          nw = 0,
+          nb = 0,
+          kw = 0,
+          kb = 0;
+        const b = FB;
+        for (let i = 0; i < FN; i++) {
+          const p = b[i];
+          if (p == 0) continue;
+          let v, x;
+          if (p == 1) {
+            nw++;
+            v = FMW[i];
+            x = FBHW[i * 2];
+            if (x >= 0 && b[x] > 0) v += 3;
+            x = FBHW[i * 2 + 1];
+            if (x >= 0 && b[x] > 0) v += 3;
+            x = FAHW[i * 2];
+            if (x >= 0 && b[x] == 0) v += 3;
+            x = FAHW[i * 2 + 1];
+            if (x >= 0 && b[x] == 0) v += 3;
+            t += v;
+          } else if (p == -1) {
+            nb++;
+            v = FMB[i];
+            x = FBHB[i * 2];
+            if (x >= 0 && b[x] < 0) v += 3;
+            x = FBHB[i * 2 + 1];
+            if (x >= 0 && b[x] < 0) v += 3;
+            x = FAHB[i * 2];
+            if (x >= 0 && b[x] == 0) v += 3;
+            x = FAHB[i * 2 + 1];
+            if (x >= 0 && b[x] == 0) v += 3;
+            t -= v;
+          } else {
+            v = FKB[i];
+            for (let k = 0; k < 4; k++) {
+              x = FKN[i * 4 + k];
+              if (x >= 0 && b[x] == 0) v += 2;
+            }
+            if (p == 2) {
+              kw++;
+              t += v;
+            } else {
+              kb++;
+              t -= v;
+            }
+          }
+        }
+        if (nw + nb + kw + kb <= 10 && kw + kb > 0) {
+          const diff = nw + kw * 3 - (nb + kb * 3);
+          if (diff >= 2 || diff <= -2) {
+            const lead = diff > 0;
+            let best = 99;
+            for (let i = 0; i < FN; i++) {
+              if (b[i] != (lead ? 2 : -2)) continue;
+              const ri = (i / FW) | 0,
+                ci = i % FW;
+              for (let j = 0; j < FN; j++) {
+                const q = b[j];
+                if (q == 0 || q > 0 == lead) continue;
+                const d = Math.abs(ri - ((j / FW) | 0)) + Math.abs(ci - (j % FW));
+                if (d < best) best = d;
+              }
+            }
+            if (best < 99) t += (lead ? 1 : -1) * (FMDT - Math.min(FMDT, best)) * 4;
+          }
+        }
+        return Math.round(t * side);
+      }
+      /* kombinasi aturan yang meledakkan jumlah langkah (Raja terbang + arah tambahan) memakai mesin lama */
+      const FASTOK = (s) => !(s.R.fly && s.R.dir != "d");
+      function fsetup(s) {
+        const R = s.R,
+          sig = s.W + "x" + s.H + (R.fly ? 1 : 0) + (R.back ? 1 : 0) + (R.force ? 1 : 0) + R.dir;
+        FW = s.W;
+        FH = s.H;
+        FN = FW * FH;
+        FFly = R.fly ? 1 : 0;
+        FBack = R.back ? 1 : 0;
+        FForce = R.force ? 1 : 0;
+        if (sig != FSIG) {
+          FSIG = sig;
+          const D = R.dir == "o" ? KD.slice(0, 4) : R.dir == "a" ? KD : KD.slice(4);
+          FND = D.length;
+          FDR = D.map((d) => d[0]);
+          FDC = D.map((d) => d[1]);
+          fbuild(FW, FH, FFly);
+          let h = 0x811c9dc5 | 0,
+            h2 = 0x1234567 | 0;
+          for (let i = 0; i < sig.length; i++) {
+            h = Math.imul(h ^ sig.charCodeAt(i), 16777619);
+            h2 = Math.imul(h2 + sig.charCodeAt(i), 0x85ebca6b) ^ (h2 >>> 13);
+          }
+          FSH1 = h;
+          FSH2 = h2;
+        }
+        let h1 = FSH1,
+          h2 = FSH2;
+        const b = s.b;
+        for (let i = 0; i < FN; i++) {
+          const p = b[i];
+          let c = 0;
+          if (p) c = p == "M" ? 1 : p == "K" ? 2 : p == "m" ? -1 : -2;
+          FB[i] = c;
+          if (c) {
+            h1 ^= FZ1[i * 5 + c + 2];
+            h2 ^= FZ2[i * 5 + c + 2];
+          }
+        }
+        if (s.side == -1) {
+          h1 ^= FS1;
+          h2 ^= FS2;
+        }
+        FH1 = h1;
+        FH2 = h2;
+      }
+      function frec(i, l, nc, king) {
+        if (gCnt >= FMAXM) return;
+        const o = (gBase + gCnt) * FST,
+          lrow = (l / FW) | 0;
+        FMV[o] = i;
+        FMV[o + 1] = l;
+        FMV[o + 2] = nc;
+        FMV[o + 3] = !king && (gSide == 1 ? lrow == 0 : lrow == FH - 1) ? 1 : 0;
+        FMV[o + 4] = gOrig;
+        for (let k = 0; k < nc; k++) {
+          FMV[o + 5 + 2 * k] = FCI[k];
+          FMV[o + 6 + 2 * k] = FCP[k];
+        }
+        gCnt++;
+      }
+      function fjump(i, r, c, king, depth) {
+        let any = 0;
+        const fl = king && FFly;
+        for (let k = 0; k < FND; k++) {
+          const dr = FDR[k],
+            dc = FDC[k];
+          if (!king && !FBack && dr == gSide) continue;
+          let rr = r + dr,
+            cc = c + dc;
+          if (fl) while (rr >= 0 && cc >= 0 && rr < FH && cc < FW && FB[rr * FW + cc] == 0) {
+            rr += dr;
+            cc += dc;
+          }
+          if (rr < 0 || cc < 0 || rr >= FH || cc >= FW) continue;
+          const j = rr * FW + cc,
+            x = FB[j];
+          if (x == 0 || x * gSide > 0 || FTAKEN[j]) continue;
+          let lr = rr + dr,
+            lc = cc + dc;
+          while (lr >= 0 && lc >= 0 && lr < FH && lc < FW && FB[lr * FW + lc] == 0) {
+            const l = lr * FW + lc;
+            any = 1;
+            FTAKEN[j] = 1;
+            FCI[depth] = j;
+            FCP[depth] = x;
+            const more = depth + 1 < FMAXC ? fjump(i, lr, lc, king, depth + 1) : 0;
+            FTAKEN[j] = 0;
+            if (!more) {
+              FCI[depth] = j;
+              FCP[depth] = x;
+              frec(i, l, depth + 1, king);
+            }
+            if (!fl) break;
+            lr += dr;
+            lc += dc;
+          }
+        }
+        return any;
+      }
+      function fgen(fp, side, capsOnly) {
+        gSide = side;
+        gCnt = 0;
+        gBase = fp * FMAXM;
+        for (let i = 0; i < FN; i++) {
+          const p = FB[i];
+          if (p * side <= 0) continue;
+          gOrig = p;
+          FB[i] = 0;
+          fjump(i, (i / FW) | 0, i % FW, p == 2 || p == -2, 0);
+          FB[i] = p;
+        }
+        if (capsOnly || (FForce && gCnt > 0)) return gCnt;
+        for (let i = 0; i < FN; i++) {
+          const p = FB[i];
+          if (p * side <= 0) continue;
+          const king = p == 2 || p == -2,
+            fl = king && FFly,
+            r0 = (i / FW) | 0,
+            c0 = i % FW;
+          for (let k = 0; k < FND; k++) {
+            const dr = FDR[k],
+              dc = FDC[k];
+            if (!king && dr == side) continue;
+            let rr = r0 + dr,
+              cc = c0 + dc;
+            while (rr >= 0 && cc >= 0 && rr < FH && cc < FW && FB[rr * FW + cc] == 0) {
+              if (gCnt < FMAXM) {
+                const o = (gBase + gCnt) * FST;
+                FMV[o] = i;
+                FMV[o + 1] = rr * FW + cc;
+                FMV[o + 2] = 0;
+                FMV[o + 3] = !king && (side == 1 ? rr == 0 : rr == FH - 1) ? 1 : 0;
+                FMV[o + 4] = p;
+                gCnt++;
+              }
+              if (!fl) break;
+              rr += dr;
+              cc += dc;
+            }
+          }
+        }
+        return gCnt;
+      }
+      function fmake(o) {
+        const f = FMV[o],
+          t = FMV[o + 1],
+          nc = FMV[o + 2],
+          pc = FMV[o + 4];
+        FB[f] = 0;
+        FH1 ^= FZ1[f * 5 + pc + 2];
+        FH2 ^= FZ2[f * 5 + pc + 2];
+        for (let k = 0; k < nc; k++) {
+          const j = FMV[o + 5 + 2 * k],
+            q = FMV[o + 6 + 2 * k];
+          FB[j] = 0;
+          FH1 ^= FZ1[j * 5 + q + 2];
+          FH2 ^= FZ2[j * 5 + q + 2];
+        }
+        const np = FMV[o + 3] ? (pc > 0 ? 2 : -2) : pc;
+        FB[t] = np;
+        FH1 ^= FZ1[t * 5 + np + 2] ^ FS1;
+        FH2 ^= FZ2[t * 5 + np + 2] ^ FS2;
+      }
+      function funmake(o) {
+        const f = FMV[o],
+          t = FMV[o + 1],
+          nc = FMV[o + 2];
+        FB[t] = 0;
+        FB[f] = FMV[o + 4];
+        for (let k = 0; k < nc; k++) FB[FMV[o + 5 + 2 * k]] = FMV[o + 6 + 2 * k];
+      }
+      function fswap(a, b) {
+        if (a == b) return;
+        const oa = a * FST,
+          ob = b * FST;
+        for (let k = 0; k < FST; k++) {
+          const x = FMV[oa + k];
+          FMV[oa + k] = FMV[ob + k];
+          FMV[ob + k] = x;
+        }
+        const y = FSC[a];
+        FSC[a] = FSC[b];
+        FSC[b] = y;
+      }
+      const fkey = (o) => FMV[o] | (FMV[o + 1] << 8) | (FMV[o + 2] << 16);
+      function fq(a, B, fp, side) {
+        if ((++nodes & 1023) == 0 && Date.now() > dl) fstop = 1;
+        if (fstop) return 0;
+        if (fp >= FMAXP - 2) return fev(side);
+        const n = fgen(fp, side, true);
+        if (n == 0) return fev(side);
+        let best = -1e9;
+        if (!FForce) {
+          best = fev(side);
+          if (best >= B) return best;
+          if (best > a) a = best;
+        }
+        const base = fp * FMAXM;
+        for (let i = 0; i < n; i++) FSC[base + i] = FMV[(base + i) * FST + 2] * 100;
+        const h1 = FH1,
+          h2 = FH2;
+        for (let i = 0; i < n; i++) {
+          let bi = i;
+          for (let j = i + 1; j < n; j++) if (FSC[base + j] > FSC[base + bi]) bi = j;
+          fswap(base + i, base + bi);
+          const o = (base + i) * FST;
+          fmake(o);
+          const sc = -fq(-B, -a, fp + 1, -side);
+          funmake(o);
+          FH1 = h1;
+          FH2 = h2;
+          if (fstop) return 0;
+          if (sc > best) {
+            best = sc;
+            if (sc > a) {
+              a = sc;
+              if (a >= B) break;
+            }
+          }
+        }
+        return best;
+      }
+      function fnm(d, a, B, fp, side) {
+        if ((++nodes & 1023) == 0 && Date.now() > dl) fstop = 1;
+        if (fstop) return 0;
+        if (fp >= FMAXP - 2) return fev(side);
+        if (d <= 0) return fq(a, B, fp, side);
+        const a0 = a,
+          h1 = FH1,
+          h2 = FH2,
+          idx = (h1 ^ (h1 >>> 14)) & (FTS - 1);
+        let ttm = -1;
+        if (TK[idx] == h2 && TD[idx] > -128) {
+          ttm = TM[idx];
+          if (TD[idx] >= d) {
+            const v = TV[idx],
+              f = TF[idx];
+            if (f == 0) return v;
+            if (f == 1 && v >= B) return v;
+            if (f == 2 && v <= a) return v;
+          }
+        }
+        const n = fgen(fp, side, false);
+        if (n == 0) return -29000 + fp + FOFF;
+        const base = fp * FMAXM,
+          k1 = FK1[fp],
+          k2 = FK2[fp];
+        for (let i = 0; i < n; i++) {
+          const o = (base + i) * FST,
+            nc = FMV[o + 2],
+            key = fkey(o);
+          FSC[base + i] =
+            key == ttm
+              ? 1e9
+              : nc > 0
+                ? 1e6 + nc * 100
+                : key == k1
+                  ? 5e5
+                  : key == k2
+                    ? 4e5
+                    : FHIST[FMV[o] * 144 + FMV[o + 1]] + (FMV[o + 3] ? 3e5 : 0);
+        }
+        const ext = n == 1 && fp < 36 ? 1 : 0;
+        let best = -1e9,
+          bk = -1;
+        for (let i = 0; i < n; i++) {
+          let bi = i;
+          for (let j = i + 1; j < n; j++) if (FSC[base + j] > FSC[base + bi]) bi = j;
+          fswap(base + i, base + bi);
+          const o = (base + i) * FST,
+            quiet = FMV[o + 2] == 0 && !FMV[o + 3],
+            key = fkey(o);
+          fmake(o);
+          const dd = d - 1 + ext;
+          let sc;
+          if (i == 0) sc = -fnm(dd, -B, -a, fp + 1, -side);
+          else {
+            const r = quiet && d >= 3 && i >= 3 && !ext ? 1 : 0;
+            sc = -fnm(dd - r, -a - 1, -a, fp + 1, -side);
+            if (r && sc > a && !fstop) sc = -fnm(dd, -a - 1, -a, fp + 1, -side);
+            if (sc > a && sc < B && !fstop) sc = -fnm(dd, -B, -a, fp + 1, -side);
+          }
+          funmake(o);
+          FH1 = h1;
+          FH2 = h2;
+          if (fstop) return 0;
+          if (sc > best) {
+            best = sc;
+            bk = key;
+            if (sc > a) {
+              a = sc;
+              if (a >= B) {
+                if (quiet) {
+                  FHIST[FMV[o] * 144 + FMV[o + 1]] += d * d;
+                  if (FK1[fp] != key) {
+                    FK2[fp] = FK1[fp];
+                    FK1[fp] = key;
+                  }
+                }
+                break;
+              }
+            }
+          }
+        }
+        if (best > -28000 && best < 28000 && (TD[idx] <= d || TK[idx] != h2)) {
+          TK[idx] = h2;
+          TV[idx] = best;
+          TD[idx] = d > 100 ? 100 : d;
+          TF[idx] = best <= a0 ? 2 : best >= B ? 1 : 0;
+          TM[idx] = bk;
+        }
+        return best;
+      }
+      /* pembungkus bagi kode lama (analisis jebakan, label): sama semantik dengan nm() */
+      function fnmWrap(s, d, a, B, ply) {
+        fsetup(s);
+        fstop = 0;
+        FOFF = ply;
+        const v = fnm(d, a, B, 0, s.side);
+        if (fstop) throw 0;
+        return v;
+      }
+      function fthink(s, ms, time) {
+        dl = Date.now() + time;
+        nodes = 0;
+        fsetup(s);
+        fstop = 0;
+        FOFF = 0;
+        for (let i = 0; i < FHIST.length; i++) FHIST[i] >>= 2;
+        FK1.fill(0);
+        FK2.fill(0);
+        const side = s.side,
+          n = fgen(0, side, false),
+          mp = new Map();
+        for (const m of ms) mp.set(m.f + ">" + m.t + ">" + (m.cap || []).slice().sort((x, y) => x - y).join(","), m);
+        const rootM = [];
+        for (let j = 0; j < n; j++) {
+          const o = j * FST,
+            cs = [];
+          for (let k = 0; k < FMV[o + 2]; k++) cs.push(FMV[o + 5 + 2 * k]);
+          rootM.push(mp.get(FMV[o] + ">" + FMV[o + 1] + ">" + cs.sort((x, y) => x - y).join(",")));
+        }
+        let ord = [];
+        for (let j = 0; j < n; j++) ord.push(j);
+        let res = null;
+        const h1 = FH1,
+          h2 = FH2;
+        for (let d = 1; d <= 60; d++) {
+          let a = -1e9,
+            bj = -1,
+            bs = -1e9,
+            first = true;
+          for (const j of ord) {
+            const o = j * FST;
+            fmake(o);
+            let sc;
+            if (first) sc = -fnm(d - 1, -1e9, -a, 1, -side);
+            else {
+              sc = -fnm(d - 1, -a - 1, -a, 1, -side);
+              if (sc > a && !fstop) sc = -fnm(d - 1, -1e9, -a, 1, -side);
+            }
+            funmake(o);
+            FH1 = h1;
+            FH2 = h2;
+            if (fstop) break;
+            first = false;
+            if (sc > bs) {
+              bs = sc;
+              bj = j;
+              a = sc;
+            }
+          }
+          if (fstop || bj < 0) break;
+          res = { m: rootM[bj], score: bs, depth: d, nodes };
+          ord = [bj].concat(ord.filter((x) => x != bj));
+          if (Math.abs(bs) > 28000 || n == 1) break;
+        }
+        if (!res) res = { m: rootM[ord[0]] || ms[0], score: 0, depth: 0, nodes };
+        return res;
+      }
       function nm(s, d, a, B, ply, nn) {
+        if (s.type == "ck" && FASTOK(s)) return fnmWrap(s, d, a, B, ply);
         if (s.w) return -(30000 - ply); /* pemain yang jalan sudah kalah (lawan membentuk garis) */
         if ((++nodes & 511) == 0 && Date.now() > dl) throw 0;
         const ch = s.type == "chess",
@@ -1195,6 +1748,7 @@ function genK(s, co) {
         return kp >= 0 && attacked(s.b, s.W, s.H, kp, -s.side);
       }
 function think(s, ms, time) {
+        if (s.type == "ck" && FASTOK(s)) return fthink(s, ms, time);
         dl = Date.now() + time;
         nodes = 0;
         let res = null;
@@ -1283,8 +1837,8 @@ function think(s, ms, time) {
 
       /* ===== ANALISIS LAWAN: prediksi balasan + penjaga blunder ===== */
       /* Expert: anggaran waktu sangat kecil. EXMS = pencarian, EXTRAP = batas keras analisis jebakan (ms). */
-      const EXMS = 380,
-        EXTRAP = 320,
+      const EXMS = 150,
+        EXTRAP = 130,
         isX = () => SG;
       /* SG=1: giliran warna yang dipilih pemain -> Expert penuh.
          Warna lawan / bila tidak memilih -> mesin biasa (singkat, tanpa jebakan, tidak diperkuat). */
