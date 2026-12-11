@@ -242,7 +242,7 @@
       .chk{margin:6px 0;padding:7px 10px;border-radius:8px;background:rgba(127,127,127,.1);cursor:pointer;font-size:14px;flex-wrap:nowrap}
       .btns{display:flex;gap:6px;flex-wrap:wrap}.btns button{margin:0;flex:1}
       #info{min-height:0}
-      #info:empty::before{content:"Saran muncul otomatis saat giliranmu. Saat giliran lawan, gerakkan bidak lawan sesuai langkahnya.";opacity:.6;font-size:14px}
+      #info:empty::before{content:"Klik 💡 Saran Langkah untuk melihat langkah, label, dan penjelasannya.";opacity:.6;font-size:14px}
 
       /* ===== BIDAK: paksa glyph teks (bukan emoji) + pion SVG ===== */
       .sq span{font-variant-emoji:text;font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","Apple Symbols","DejaVu Sans",sans-serif;display:flex;align-items:center;justify-content:center}
@@ -252,8 +252,6 @@
       .sq.t{background:rgba(127,127,127,.08);outline:1px solid var(--bd);outline-offset:-1px;font-weight:800}
       .sq.t .tx{color:#d84343;text-shadow:none}
       .sq.t .to{color:#2f7de1;text-shadow:none}
-      .sq.cx{outline:3px dashed #d32f2f;outline-offset:-4px}
-      .how h4{margin:10px 0 4px}.how ul{margin:0;padding-left:18px;line-height:1.5;font-size:13px}
       .sq.wn{background:rgba(255,196,0,.45)}
       /* ===== TAMPILAN JENDELA MELAYANG ===== */
       body.pip{padding:6px;min-height:0}
@@ -271,7 +269,7 @@
     <div id="app">
       <div id="upd" class="hid"><span></span><button id="bup" class="pr">Muat ulang</button></div>
       <div id="actions">
-        <button id="bs"></button><button id="bp" class="pr">▶ Jalankan Saran</button
+        <button id="bs">💡 Saran Langkah</button><button id="bp" class="pr">▶ Jalankan Saran</button
         ><button id="bu">↩ Undo</button>
       </div>
       <div class="w">
@@ -294,11 +292,17 @@
             <div class="fld"><span>Ukuran papan</span>
               <div class="dim"><input type="number" id="W" value="8" min="3" max="12" /> ×
                 <input type="number" id="H" value="8" min="3" max="12" /></div></div>
+            <div class="fld"><span>Aku main sebagai</span>
+              <select id="me">
+                <option value="1">⚪ Putih (saran Putih diperkuat)</option>
+                <option value="-1" selected>⚫ Hitam (saran Hitam diperkuat)</option>
+                <option value="0">Tidak memilih (saran biasa)</option>
+              </select></div>
             <div class="fld"><span>Level</span>
               <select id="lv" disabled>
-                <option value="x" selected>⚡ Expert GM+ (kilat, lalu didalami)</option>
+                <option value="x" selected>⚡ Expert GM (kilat ~0,1 dtk, jebakan mematikan di tiap langkah)</option>
               </select></div>
-            <div class="chk">🪤 Jebakan otomatis: <b>∞ Unlimited</b> (aktif; di Checkers jebakan hanya dipakai bila lolos cek ulang)</div>
+            <div class="chk">🪤 Jebakan otomatis: <b>∞ Unlimited</b> (selalu aktif; tiap langkah berjebakan, tanpa pengorbanan sia-sia)</div>
           </details>
 
           <details class="grp" open>
@@ -309,16 +313,6 @@
               <label class="chk"><input type="checkbox" id="cas" checked /> Rokade pendek &amp; panjang (klik Raja, lalu kotak 2 langkah)</label>
             </div>
             <div id="rk">
-              <div class="fld"><span>Cara bermain</span>
-                <select id="vr">
-                  <option value="eng" selected>🇬🇧 English / American</option>
-                  <option value="free">Bebas (atur sendiri)</option>
-                  <option value="rus">🇷🇺 Rusia</option>
-                  <option value="tha">🇹🇭 Thailand (Makhos)</option>
-                  <option value="bra">🇧🇷 Brasil</option>
-                  <option value="int">🌍 Internasional 10×10</option>
-                </select></div>
-              <label class="chk"><input type="checkbox" id="rep" /> Dilarang mengulang posisi 3× (anti seri)</label>
               <div class="fld"><span>Arah jalan</span>
                 <select id="dir">
                   <option value="d" selected>Diagonal (standar)</option>
@@ -334,24 +328,6 @@
                 <div class="dim"><input type="number" id="KN" value="3" min="3" max="12" /> berjajar</div></div>
               <div class="sm">Papan bebas, mis. 3×3, 5×5, 10×10. Mesin selalu memilih langkah berjebakan: di antara langkah yang sama kuat, ia mengambil yang membuat paling banyak balasan lawan jadi salah.</div>
             </div>
-          </details>
-
-          <details class="grp how">
-            <summary>📖 Cara Bermain</summary>
-            <h4>🇬🇧 English / American</h4>
-            <ul><li>Papan 8×8, 12 bidak, Hitam jalan duluan.</li><li>Pion jalan dan makan hanya ke depan; Raja satu langkah ke segala diagonal.</li><li>Wajib makan, jalur bebas dipilih. Jadi Raja langsung mengakhiri giliran.</li><li>Posisi berulang 3× = seri, jadi larangan anti seri dimatikan di mode ini.</li></ul>
-            <h4>🇷🇺 Rusia</h4>
-            <ul><li>Papan 8×8, 12 bidak, Putih jalan duluan.</li><li>Pion jalan maju, boleh makan maju dan mundur.</li><li>Wajib makan, jalur makan bebas dipilih (tidak harus terbanyak).</li><li>Raja terbang sejauh diagonal kosong.</li><li>Pion yang menyentuh baris akhir saat makan langsung jadi Raja dan lanjut makan sebagai Raja.</li></ul>
-            <h4>🇹🇭 Thailand (Makhos)</h4>
-            <ul><li>Papan 8×8, hanya 8 bidak (2 baris), Hitam jalan duluan.</li><li>Pion jalan dan makan hanya ke depan.</li><li>Wajib makan, jalur bebas dipilih.</li><li>Raja terbang, tetapi setelah makan harus berhenti tepat di belakang bidak yang dimakan.</li><li>Bidak yang dimakan langsung diangkat saat itu juga.</li></ul>
-            <h4>🇧🇷 Brasil</h4>
-            <ul><li>Papan 8×8, 12 bidak, Putih jalan duluan.</li><li>Pion boleh makan maju dan mundur; Raja terbang.</li><li>Wajib makan jalur dengan bidak <b>terbanyak</b>.</li><li>Pion jadi Raja hanya bila langkahnya <b>berakhir</b> di baris akhir.</li></ul>
-            <h4>🌍 Internasional</h4>
-            <ul><li>Papan 10×10, 20 bidak, Putih jalan duluan.</li><li>Aturan lainnya sama dengan Brasil.</li></ul>
-            <h4>🚫 Anti seri</h4>
-            <ul><li>Checkers bisa seri karena kedua pihak (biasanya Raja) bolak-balik tanpa ada yang bisa memaksa menang.</li><li>Di sini, langkah yang membuat posisi sama (giliran sama) muncul ke-3 kalinya tidak bisa dijalankan.</li><li>Kalau semua langkahmu hanya mengulang, kamu kalah. Ini aturan tambahan aplikasi, bukan aturan turnamen resmi.</li></ul>
-            <h4>Makan beruntun</h4>
-            <ul><li>Klik bidak lalu kotak akhir. Kalau ada dua jalur ke kotak yang sama, klik salah satu bidak lawan yang mau dimakan.</li></ul>
           </details>
 
           <details class="grp">
@@ -370,7 +346,7 @@
           <div class="sm" id="ver" style="margin-top: 12px"></div>
           <div class="sm">
             Klik bidak lalu kotak tujuan (Tic-Tac-Toe: klik kotak kosong). Mesin: negamax + alpha-beta, iterative deepening,
-            quiescence, tabel transposisi, null-move, LMR. Level Expert GM+ (satu-satunya level) membaca
+            quiescence, tabel transposisi, null-move, LMR. Level Expert GM (satu-satunya level) membaca
             situasi (fase, materi, ancaman) lalu hanya berkorban bila setiap cara lawan memakan umpan terbukti kalah oleh
             jawaban tenang yang tak terduga. Catatan: rokade tersedia; belum ada en passant, promosi selalu jadi Menteri.
           </div>
@@ -379,7 +355,6 @@
     </div>
     <script>
       let DOC = document;
-      const SRC = document.currentScript.textContent;
       const $ = (id) => DOC.getElementById(id),
         own = (p, s) => p && (s == 1) == (p == p.toUpperCase());
       /* ===== DATA & STATE ===== */
@@ -422,35 +397,12 @@
         busy = 0,
         nodes,
         dl,
-        kt = 0,
-        ME = -1,
-        pend = null,
-        sTok = 0,
-        BANK = new Set();
-      const VR = {
-        eng: { n: 8, first: -1, back: false, fly: false, max: false, mid: false, inst: false, short: false, pure: true },
-        rus: { n: 8, first: 1, back: true, fly: true, max: false, mid: true, inst: false, short: false },
-        tha: { n: 8, first: -1, back: false, fly: true, max: false, mid: false, inst: true, short: true, rows: 2 },
-        bra: { n: 8, first: 1, back: true, fly: true, max: true, mid: false, inst: false, short: false },
-        int: { n: 10, first: 1, back: true, fly: true, max: true, mid: false, inst: false, short: false },
-      };
-      const pkey = (b, side) => b.join(",") + side;
-      /* posisi yang sudah muncul 2x tidak boleh dicapai lagi */
-      function syncBan() {
-        const seen = new Set(),
-          ban = new Set();
-        if (G.type == "ck" && G.R.rep)
-          for (const h of G.hist.concat(G)) {
-            const k = pkey(h.b, h.side);
-            seen.has(k) ? ban.add(k) : seen.add(k);
-          }
-        BANK = ban;
-      }
+        kt = 0;
       const sn = (s) => (G && G.type == "ttt" ? (s == 1 ? "X" : "O") : s == 1 ? "Putih" : "Hitam");
       const fv = (x) => (Math.abs(x) > 28000 ? (x > 0 ? "menang paksa" : "kalah paksa") : (x / 100).toFixed(1));
       const gapTxt = (g) => (g > 20000 ? "lawan kalah paksa" : "lawan rugi sekitar " + (g / 100).toFixed(1) + " poin");
       /* ===== PAPAN AWAL ===== */
-      function setup(t, W, H, dir, rows) {
+      function setup(t, W, H, dir) {
         const b = Array(W * H).fill(null);
         if (t == "ttt") return b;
         if (t == "chess") {
@@ -470,7 +422,7 @@
           }
         } else {
           const diag = dir == "d",
-            n = rows ? rows : diag ? Math.max(1, (H - 2) >> 1) : Math.min(2, Math.max(1, (H - 2) >> 1));
+            n = diag ? Math.max(1, (H - 2) >> 1) : Math.min(2, Math.max(1, (H - 2) >> 1));
           for (let r = 0; r < H; r++)
             for (let c = 0; c < W; c++) {
               if (diag) {
@@ -486,16 +438,6 @@
       function mk() {
         const t = $("ty").value,
           tt = t == "ttt",
-          v = t == "ck" ? VR[$("vr").value] : null;
-        if (v) {
-          $("W").value = $("H").value = v.n;
-          $("force").checked = true;
-          $("back").checked = v.back;
-          $("fly").checked = v.fly;
-          $("dir").value = "d";
-        }
-        ["W", "H", "force", "back", "fly", "dir"].forEach((id) => ($(id).disabled = !!v));
-        const
           W = Math.min(12, Math.max(tt ? 3 : 4, +$("W").value || (tt ? 3 : 8))),
           H = Math.min(12, Math.max(tt ? 3 : 5, +$("H").value || (tt ? 3 : 8))),
           k = Math.min(Math.max(W, H), Math.max(3, +$("KN").value || 3));
@@ -514,26 +456,17 @@
             back: $("back").checked,
             fly: $("fly").checked,
             dir: $("dir").value,
-            rep: $("rep").checked,
-            max: !!(v && v.max),
-            mid: !!(v && v.mid),
-            inst: !!(v && v.inst),
-            short: !!(v && v.short),
-            pure: !!(v && v.pure),
             k,
           },
-          b: setup(t, W, H, $("dir").value, v && v.rows),
-          side: tt ? 1 : v ? v.first : -1 /* "Ganti Giliran" bebas mengubahnya */,
+          b: setup(t, W, H, $("dir").value),
+          side: tt ? 1 : -1 /* Hitam jalan duluan; "Ganti Giliran" bebas mengubahnya */,
           cr: t == "chess" ? 15 : 0,
           hist: [],
           last: null,
-          flip: tt ? 0 : !G || G.type != t ? (ME == -1 ? 1 : 0) : G.flip,
+          flip: tt ? 0 : !G || G.type != t ? (+$("me").value == -1 ? 1 : 0) : G.flip,
         };
-        sel = hint = hintM = pend = null;
-        busy = 0;
-        sTok++;
+        sel = hint = hintM = null;
         TT.clear();
-        TD.fill(-128);
         HIST.fill(0);
         $("info").innerHTML = "";
         draw();
@@ -819,89 +752,66 @@
       }
 function genK(s, co) {
         const { b, W, H, side, R } = s,
+          caps = [],
           q = [],
           D = R.dir == "o" ? KD.slice(0, 4) : R.dir == "a" ? KD : KD.slice(4),
-          inb = (r, c) => r >= 0 && c >= 0 && r < H && c < W,
-          crown = (j) => (side == 1 ? j < W : j >= (H - 1) * W);
-        let caps = [];
+          inb = (r, c) => r >= 0 && c >= 0 && r < H && c < W;
         for (let i = 0; i < b.length; i++) {
           const p = b[i];
           if (!p || !own(p, side)) continue;
-          const isK = p.toUpperCase() == "K",
-            bb = b.slice();
-          bb[i] = null;
-          /* semua cara melompat dari kotak "from"; tiap hasil = [bidak dimakan, kotak mendarat] */
-          const jumps = (from, king, tk) => {
-            const out = [];
+          const king = p.toUpperCase() == "K",
+            at = (j) => (j == i ? null : b[j]);
+          const rec = (r, c, tk) => {
+            let any = 0;
             for (const [dr, dc] of D) {
               if (!king && !R.back && dr == side) continue;
-              let rr = ((from / W) | 0) + dr,
-                cc = (from % W) + dc;
+              let rr = r + dr,
+                cc = c + dc;
               if (king && R.fly)
-                while (inb(rr, cc) && !bb[rr * W + cc]) {
+                while (inb(rr, cc) && !at(rr * W + cc)) {
                   rr += dr;
                   cc += dc;
                 }
               if (!inb(rr, cc)) continue;
               const j = rr * W + cc,
-                x = bb[j];
+                x = at(j);
               if (!x || own(x, side) || tk.includes(j)) continue;
-              rr += dr;
-              cc += dc;
+              let lr = rr + dr,
+                lc = cc + dc;
               const ls = [];
-              while (inb(rr, cc) && !bb[rr * W + cc]) {
-                ls.push(rr * W + cc);
-                if (!(king && R.fly) || R.short) break;
-                rr += dr;
-                cc += dc;
+              while (inb(lr, lc) && !at(lr * W + lc)) {
+                ls.push(lr * W + lc);
+                if (!(king && R.fly)) break;
+                lr += dr;
+                lc += dc;
               }
-              if (ls.length) out.push([j, ls]);
-            }
-            return out;
-          };
-          const rec = (from, king, tk) => {
-            const js = jumps(from, king, tk);
-            for (const [j, ls] of js) {
-              const t2 = tk.concat(j),
-                x = bb[j];
-              if (R.inst) bb[j] = null;
-              /* bila ada kotak mendarat yang bisa lanjut makan, wajib pilih yang itu */
-              const go = ls.filter((l) => jumps(l, king || (R.mid && crown(l)), t2).length);
-              for (const l of go.length ? go : ls) {
-                const k2 = king || (!!R.mid && crown(l));
-                if (!rec(l, k2, t2)) caps.push({ f: i, t: l, cap: t2, pr: !isK && (k2 || crown(l)) });
+              for (const l of ls) {
+                any = 1;
+                const t2 = tk.concat(j),
+                  lrow = (l / W) | 0;
+                if (!rec(lrow, l % W, t2))
+                  caps.push({ f: i, t: l, cap: t2, pr: !king && (side == 1 ? lrow == 0 : lrow == H - 1) });
               }
-              bb[j] = x;
             }
-            return js.length > 0;
+            return any;
           };
-          rec(i, isK, []);
+          rec((i / W) | 0, i % W, []);
           if (!co)
             for (const [dr, dc] of D) {
-              if (!isK && dr == side) continue;
+              if (!king && dr == side) continue;
               let rr = ((i / W) | 0) + dr,
                 cc = (i % W) + dc;
               while (inb(rr, cc) && !b[rr * W + cc]) {
                 const t = rr * W + cc;
-                q.push({ f: i, t, cap: [], pr: !isK && crown(t) });
-                if (!(isK && R.fly)) break;
+                q.push({ f: i, t, cap: [], pr: !king && (side == 1 ? rr == 0 : rr == H - 1) });
+                if (!(king && R.fly)) break;
                 rr += dr;
                 cc += dc;
               }
             }
         }
-        if (caps.length) {
-          if (R.max) {
-            const mx = Math.max(...caps.map((m) => m.cap.length));
-            caps = caps.filter((m) => m.cap.length == mx);
-          }
-          const u = new Map();
-          for (const m of caps) u.set(mkey(m), m);
-          caps = [...u.values()];
-        }
         return co ? caps : R.force && caps.length ? caps : caps.concat(q);
       }
-      const mkey = (m) => m.f + ">" + m.t + ">" + (m.cap || []).slice().sort((x, y) => x - y).join(",") + (m.pr ? "k" : "");
       /* ===== EKSEKUSI LANGKAH & EVALUASI ===== */
             function ap(s, m) {
         const b = s.b.slice();
@@ -1040,7 +950,7 @@ function genK(s, co) {
         if (s.type == "ttt") return evT(s);
         if (s.type == "chess") return evC(s);
         const { b, W, H } = s,
-          KV = s.R.fly ? 468 : 390,
+          KV = s.R.fly ? 360 : 300,
           cx = (W - 1) / 2,
           cy = (H - 1) / 2;
         let t = 0,
@@ -1058,7 +968,7 @@ function genK(s, co) {
             cen = -(Math.abs(c - cx) + Math.abs(r - cy));
           let v;
           if (p == "M" || p == "m") {
-            v = 130 + adv * 5 + cen * 2;
+            v = 100 + adv * 5 + cen * 2;
             if (w) nw++;
             else nb++;
             if (c == 0 || c == W - 1) v -= 6; /* bidak tepi kurang gerak */
@@ -1174,7 +1084,7 @@ function genK(s, co) {
          + null-move + LMR + perpanjangan skak + deteksi mat/stalemate yang benar ===== */
       /* ===== MESIN DAM CEPAT: papan Int8Array, make/unmake, Zobrist, tabel transposisi numerik =====
          Dipakai untuk semua pencarian Checkers (think + analisis jebakan lewat nm). Aturan sama dengan genK. */
-      const FMAXC = 20,
+      const FMAXC = 12,
         FST = 5 + 2 * FMAXC,
         FMAXM = 128,
         FMAXP = 100;
@@ -1202,13 +1112,6 @@ function genK(s, co) {
         gCnt = 0,
         gOrig = 0,
         gBase = 0,
-        gMax = 0,
-        FMax = 0,
-        FMid = 0,
-        FInst = 0,
-        FShort = 0,
-        BAN = new Map(),
-        BANSIG = "",
         FKV = 300,
         FMDT = 12;
       const FZ1 = new Int32Array(144 * 5),
@@ -1252,7 +1155,7 @@ function genK(s, co) {
         FAHB = new Int16Array(288),
         FKN = new Int16Array(576);
       function fbuild(W, H, fly) {
-        FKV = fly ? 468 : 390;
+        FKV = fly ? 360 : 300;
         FMDT = Math.min(12, 2 * Math.max(W, H));
         const cx = (W - 1) / 2,
           cy = (H - 1) / 2,
@@ -1264,8 +1167,8 @@ function genK(s, co) {
             edge = c == 0 || c == W - 1 ? 6 : 0,
             advW = H - 1 - r,
             advB = r;
-          FMW[i] = 130 + advW * 5 + cen * 2 - edge + (advW == 0 ? 14 : 0) + (advW == H - 2 ? 12 : 0);
-          FMB[i] = 130 + advB * 5 + cen * 2 - edge + (advB == 0 ? 14 : 0) + (advB == H - 2 ? 12 : 0);
+          FMW[i] = 100 + advW * 5 + cen * 2 - edge + (advW == 0 ? 14 : 0) + (advW == H - 2 ? 12 : 0);
+          FMB[i] = 100 + advB * 5 + cen * 2 - edge + (advB == 0 ? 14 : 0) + (advB == H - 2 ? 12 : 0);
           FKB[i] = FKV + cen * 3 - (c == 0 || c == W - 1 || r == 0 || r == H - 1 ? 8 : 0);
           for (let k = 0; k < 2; k++) {
             const dc = k ? 1 : -1;
@@ -1353,17 +1256,13 @@ function genK(s, co) {
       const FASTOK = (s) => !(s.R.fly && s.R.dir != "d");
       function fsetup(s) {
         const R = s.R,
-          sig = s.W + "x" + s.H + (R.fly ? 1 : 0) + (R.back ? 1 : 0) + (R.force ? 1 : 0) + R.dir + (R.max ? 1 : 0) + (R.mid ? 1 : 0) + (R.inst ? 1 : 0) + (R.short ? 1 : 0);
+          sig = s.W + "x" + s.H + (R.fly ? 1 : 0) + (R.back ? 1 : 0) + (R.force ? 1 : 0) + R.dir;
         FW = s.W;
         FH = s.H;
         FN = FW * FH;
         FFly = R.fly ? 1 : 0;
         FBack = R.back ? 1 : 0;
         FForce = R.force ? 1 : 0;
-        FMax = R.max ? 1 : 0;
-        FMid = R.mid ? 1 : 0;
-        FInst = R.inst ? 1 : 0;
-        FShort = R.short ? 1 : 0;
         if (sig != FSIG) {
           FSIG = sig;
           const D = R.dir == "o" ? KD.slice(0, 4) : R.dir == "a" ? KD : KD.slice(4);
@@ -1400,37 +1299,14 @@ function genK(s, co) {
         FH1 = h1;
         FH2 = h2;
       }
-      const fcrown = (l) => (gSide == 1 ? l < FW : l >= (FH - 1) * FW);
       function frec(i, l, nc, king) {
-        if (FMax) {
-          if (nc < gMax) return;
-          if (nc > gMax) {
-            gMax = nc;
-            gCnt = 0;
-          }
-        }
         if (gCnt >= FMAXM) return;
-        const pr = gOrig * gOrig == 1 && (king || fcrown(l)) ? 1 : 0;
-        /* buang duplikat: asal, tujuan, promosi, dan bidak dimakan sama */
-        dup: for (let m = 0; m < gCnt; m++) {
-          const o = (gBase + m) * FST;
-          if (FMV[o] != i || FMV[o + 1] != l || FMV[o + 2] != nc || FMV[o + 3] != pr) continue;
-          for (let k = 0; k < nc; k++) {
-            let f = 0;
-            for (let z = 0; z < nc; z++)
-              if (FMV[o + 5 + 2 * z] == FCI[k]) {
-                f = 1;
-                break;
-              }
-            if (!f) continue dup;
-          }
-          return;
-        }
-        const o = (gBase + gCnt) * FST;
+        const o = (gBase + gCnt) * FST,
+          lrow = (l / FW) | 0;
         FMV[o] = i;
         FMV[o + 1] = l;
         FMV[o + 2] = nc;
-        FMV[o + 3] = pr;
+        FMV[o + 3] = !king && (gSide == 1 ? lrow == 0 : lrow == FH - 1) ? 1 : 0;
         FMV[o + 4] = gOrig;
         for (let k = 0; k < nc; k++) {
           FMV[o + 5 + 2 * k] = FCI[k];
@@ -1438,76 +1314,48 @@ function genK(s, co) {
         }
         gCnt++;
       }
-      /* indeks bidak lawan yang bisa dilompati dari (r,c) ke arah k, atau -1 */
-      function ftarget(r, c, king, k) {
-        const dr = FDR[k],
-          dc = FDC[k];
-        if (!king && !FBack && dr == gSide) return -1;
-        let rr = r + dr,
-          cc = c + dc;
-        if (king && FFly)
-          while (rr >= 0 && cc >= 0 && rr < FH && cc < FW && FB[rr * FW + cc] == 0) {
+      function fjump(i, r, c, king, depth) {
+        let any = 0;
+        const fl = king && FFly;
+        for (let k = 0; k < FND; k++) {
+          const dr = FDR[k],
+            dc = FDC[k];
+          if (!king && !FBack && dr == gSide) continue;
+          let rr = r + dr,
+            cc = c + dc;
+          if (fl) while (rr >= 0 && cc >= 0 && rr < FH && cc < FW && FB[rr * FW + cc] == 0) {
             rr += dr;
             cc += dc;
           }
-        if (rr < 0 || cc < 0 || rr >= FH || cc >= FW) return -1;
-        const j = rr * FW + cc;
-        if (FB[j] == 0 || FB[j] * gSide > 0 || FTAKEN[j]) return -1;
-        rr += dr;
-        cc += dc;
-        return rr >= 0 && cc >= 0 && rr < FH && cc < FW && FB[rr * FW + cc] == 0 ? j : -1;
-      }
-      function fcan(l, king) {
-        for (let k = 0; k < FND; k++) if (ftarget((l / FW) | 0, l % FW, king, k) >= 0) return true;
-        return false;
-      }
-      function fjump(i, r, c, king, depth) {
-        let any = 0;
-        for (let k = 0; k < FND; k++) {
-          const j = ftarget(r, c, king, k);
-          if (j < 0) continue;
-          any = 1;
-          const dr = FDR[k],
-            dc = FDC[k],
-            x = FB[j],
-            fl = king && FFly && !FShort;
-          FTAKEN[j] = 1;
-          if (FInst) {
-            FB[j] = 0;
-            FTAKEN[j] = 0;
-          }
-          let lr = ((j / FW) | 0) + dr,
-            lc = (j % FW) + dc,
-            n = 0,
-            go = 0;
+          if (rr < 0 || cc < 0 || rr >= FH || cc >= FW) continue;
+          const j = rr * FW + cc,
+            x = FB[j];
+          if (x == 0 || x * gSide > 0 || FTAKEN[j]) continue;
+          let lr = rr + dr,
+            lc = cc + dc;
           while (lr >= 0 && lc >= 0 && lr < FH && lc < FW && FB[lr * FW + lc] == 0) {
             const l = lr * FW + lc;
-            if (depth + 1 < FMAXC && fcan(l, king || (FMid && fcrown(l)))) go |= 1 << n;
-            n++;
+            any = 1;
+            FTAKEN[j] = 1;
+            FCI[depth] = j;
+            FCP[depth] = x;
+            const more = depth + 1 < FMAXC ? fjump(i, lr, lc, king, depth + 1) : 0;
+            FTAKEN[j] = 0;
+            if (!more) {
+              FCI[depth] = j;
+              FCP[depth] = x;
+              frec(i, l, depth + 1, king);
+            }
             if (!fl) break;
             lr += dr;
             lc += dc;
           }
-          for (let q = 0; q < n; q++) {
-            if (go && !(go & (1 << q))) continue;
-            const lr2 = ((j / FW) | 0) + dr * (q + 1),
-              lc2 = (j % FW) + dc * (q + 1),
-              l = lr2 * FW + lc2,
-              k2 = king || (FMid && fcrown(l));
-            FCI[depth] = j;
-            FCP[depth] = x;
-            if (go) fjump(i, lr2, lc2, k2, depth + 1);
-            else frec(i, l, depth + 1, k2);
-          }
-          FB[j] = x;
-          FTAKEN[j] = 0;
         }
         return any;
       }
       function fgen(fp, side, capsOnly) {
         gSide = side;
         gCnt = 0;
-        gMax = 0;
         gBase = fp * FMAXM;
         for (let i = 0; i < FN; i++) {
           const p = FB[i];
@@ -1574,8 +1422,8 @@ function genK(s, co) {
           t = FMV[o + 1],
           nc = FMV[o + 2];
         FB[t] = 0;
-        for (let k = 0; k < nc; k++) FB[FMV[o + 5 + 2 * k]] = FMV[o + 6 + 2 * k];
         FB[f] = FMV[o + 4];
+        for (let k = 0; k < nc; k++) FB[FMV[o + 5 + 2 * k]] = FMV[o + 6 + 2 * k];
       }
       function fswap(a, b) {
         if (a == b) return;
@@ -1670,8 +1518,7 @@ function genK(s, co) {
         }
         const ext = n == 1 && fp < 36 ? 1 : 0;
         let best = -1e9,
-          bk = -1,
-          done = 0;
+          bk = -1;
         for (let i = 0; i < n; i++) {
           let bi = i;
           for (let j = i + 1; j < n; j++) if (FSC[base + j] > FSC[base + bi]) bi = j;
@@ -1680,15 +1527,9 @@ function genK(s, co) {
             quiet = FMV[o + 2] == 0 && !FMV[o + 3],
             key = fkey(o);
           fmake(o);
-          if (BAN.size && BAN.get(FH1) === FH2) {
-            funmake(o);
-            FH1 = h1;
-            FH2 = h2;
-            continue;
-          }
           const dd = d - 1 + ext;
           let sc;
-          if (!done++) sc = -fnm(dd, -B, -a, fp + 1, -side);
+          if (i == 0) sc = -fnm(dd, -B, -a, fp + 1, -side);
           else {
             const r = quiet && d >= 3 && i >= 3 && !ext ? 1 : 0;
             sc = -fnm(dd - r, -a - 1, -a, fp + 1, -side);
@@ -1717,7 +1558,6 @@ function genK(s, co) {
             }
           }
         }
-        if (!done) return -29000 + fp + FOFF; /* hanya bisa mengulang = kalah */
         if (best > -28000 && best < 28000 && (TD[idx] <= d || TK[idx] != h2)) {
           TK[idx] = h2;
           TV[idx] = best;
@@ -1726,20 +1566,6 @@ function genK(s, co) {
           TM[idx] = bk;
         }
         return best;
-      }
-      function fban(s) {
-        const sig = [...BANK].join("|");
-        if (sig == BANSIG) return;
-        BANSIG = sig;
-        TD.fill(-128);
-        TT.clear();
-        BAN = new Map();
-        for (const k of BANK) {
-          const side = k.endsWith("-1") ? -1 : 1,
-            b = k.slice(0, side < 0 ? -2 : -1).split(",").map((x) => x || null);
-          fsetup({ W: s.W, H: s.H, R: s.R, b, side });
-          BAN.set(FH1, FH2);
-        }
       }
       /* pembungkus bagi kode lama (analisis jebakan, label): sama semantik dengan nm() */
       function fnmWrap(s, d, a, B, ply) {
@@ -1753,7 +1579,6 @@ function genK(s, co) {
       function fthink(s, ms, time) {
         dl = Date.now() + time;
         nodes = 0;
-        fban(s);
         fsetup(s);
         fstop = 0;
         FOFF = 0;
@@ -1763,16 +1588,16 @@ function genK(s, co) {
         const side = s.side,
           n = fgen(0, side, false),
           mp = new Map();
-        for (const m of ms) mp.set(mkey(m), m);
+        for (const m of ms) mp.set(m.f + ">" + m.t + ">" + (m.cap || []).slice().sort((x, y) => x - y).join(","), m);
         const rootM = [];
         for (let j = 0; j < n; j++) {
           const o = j * FST,
             cs = [];
           for (let k = 0; k < FMV[o + 2]; k++) cs.push(FMV[o + 5 + 2 * k]);
-          rootM.push(mp.get(mkey({ f: FMV[o], t: FMV[o + 1], cap: cs, pr: FMV[o + 3] })));
+          rootM.push(mp.get(FMV[o] + ">" + FMV[o + 1] + ">" + cs.sort((x, y) => x - y).join(",")));
         }
         let ord = [];
-        for (let j = 0; j < n; j++) if (rootM[j]) ord.push(j);
+        for (let j = 0; j < n; j++) ord.push(j);
         let res = null;
         const h1 = FH1,
           h2 = FH2;
@@ -1804,7 +1629,7 @@ function genK(s, co) {
           if (fstop || bj < 0) break;
           res = { m: rootM[bj], score: bs, depth: d, nodes };
           ord = [bj].concat(ord.filter((x) => x != bj));
-          if (Math.abs(bs) > 28000 || ord.length == 1) break;
+          if (Math.abs(bs) > 28000 || n == 1) break;
         }
         if (!res) res = { m: rootM[ord[0]] || ms[0], score: 0, depth: 0, nodes };
         return res;
@@ -1910,7 +1735,6 @@ function genK(s, co) {
       function legal(s) {
         if (s.type == "ttt") return genT(s, false, 2);
         const ms = gen(s);
-        if (s.type == "ck" && BANK.size) return ms.filter((m) => !BANK.has(pkey(ap(s, m).b, -s.side)));
         if (s.type != "chess" || s.R.kc) return ms;
         const kp = s.b.indexOf(s.side == 1 ? "K" : "k");
         if (kp < 0) return ms;
@@ -1962,7 +1786,7 @@ function think(s, ms, time) {
           sqn(m.f) +
           (m.c || (m.cap && m.cap.length) ? "x" : "-") +
           sqn(m.t) +
-          (m.pr ? (s.type == "ck" ? "=R" : "=Q") : "")
+          (m.pr ? "=Q" : "")
         );
       }
       /* ===== LABEL ANALISIS (Brilliant / Gambit / Jebakan) ===== */
@@ -2012,14 +1836,14 @@ function think(s, ms, time) {
       }
 
       /* ===== ANALISIS LAWAN: prediksi balasan + penjaga blunder ===== */
-      /* Expert: pencarian cepat; analisis respons utama dilakukan saat lawan berpikir. */
-      const EXMS = 650,
-        EXTRAP = 500,
+      /* Expert: anggaran waktu sangat kecil. EXMS = pencarian, EXTRAP = batas keras analisis jebakan (ms). */
+      const EXMS = 150,
+        EXTRAP = 130,
         isX = () => SG;
       /* SG=1: giliran warna yang dipilih pemain -> Expert penuh.
          Warna lawan / bila tidak memilih -> mesin biasa (singkat, tanpa jebakan, tidak diperkuat). */
       let SG = 1;
-      const meV = () => ME,
+      const meV = () => +$("me").value,
         lvT = () => (SG ? EXMS : 25);
       function predict(s, m) {
         const c = ap(s, m),
@@ -2028,9 +1852,8 @@ function think(s, ms, time) {
         if (c.w) return out;
         const rs = s.type == "ttt" ? genT(c, false, 1) : legal(c);
         if (!rs.length) return out;
-        /* Checkers: baca balasan lebih dalam agar bidak tidak mudah tertinggal. */
-        const d = s.type == "ttt" ? (s.W * s.H <= 25 ? 3 : 2) : s.type == "ck" ? 4 : 3;
-        dl = Date.now() + (s.type == "ck" ? EXTRAP : 900);
+        const d = s.type == "ttt" ? (s.W * s.H <= 25 ? 3 : 2) : 3;
+        dl = Date.now() + 900;
         nodes = 0;
         try {
           for (const o of order(c, rs)) {
@@ -2201,7 +2024,7 @@ function think(s, ms, time) {
           D = Math.max(4, Math.min(r.depth, s.type == "ck" ? 10 : 7)),
           Dr = Math.max(2, D - 2),
           ahead = sit ? sit.diff : 0,
-          tol = s.type == "ck" ? 15 : ahead >= 400 ? 30 : ahead <= -300 ? 130 : 60,
+          tol = ahead >= 400 ? 30 : ahead <= -300 ? 130 : 60,
           thr = r.score - tol,
           T0 = Date.now();
         /* 1) langkah sehat */
@@ -2299,15 +2122,6 @@ function think(s, ms, time) {
           const pool = fin.some((z) => !z.sac) ? fin.filter((z) => !z.sac) : fin,
             k = ahead >= 400 ? (z) => z.vm : (z) => z.vm + Math.min(z.bad, 12) * 3;
           pick = pool.sort((p, q) => k(q) - k(p))[0];
-        }
-        /* Checkers: umpan harus lolos cek ulang sedalam pencarian utama */
-        if (s.type == "ck" && !sameM(pick.m, r.m)) {
-          dl = Date.now() + 120;
-          try {
-            if (-nm(pick.c, Math.max(D, r.depth - 1), -1e9, 1e9, 1) < r.score - tol) return { ...r, sit };
-          } catch (e) {
-            return { ...r, sit };
-          }
         }
         const baits = pick.baits.slice().sort((p, q) => q.ref.ex - p.ref.ex || q.loss - p.loss);
         return {
@@ -2493,136 +2307,21 @@ function think(s, ms, time) {
         } catch (e) {}
         return best ? { ...r, m: best.m, score: best.deep, trap: 1 } : r;
       }
-      /* ===== PIKIR DALAM DI LATAR (Web Worker): layar tidak macet, saran cepat tetap tampil duluan ===== */
-      function workerMain() {
-        let job = 0;
-        onmessage = (e) => {
-          const d = e.data,
-            id = (job = d.id),
-            /* Analisis berlapis: sisi pemain dan prediksi lawan sama-sama diperiksa. */
-            times = d.ponder ? [300, 550, 850, 1200, 1600] : d.s.type == "ck" ? [350, 600, 900, 1250, 1600] : [1000, 1800, 3000, 4500, 6000];
-          if (!d.s) return;
-          const s = d.s;
-          let shown = d.shown,
-            n = 0;
-          const slice = () => {
-            if (id != job || n >= times.length) return;
-            const t = times[n++];
-            BANK = new Set(d.ban);
-            const ms = legal(s);
-            if (ms.length < 2) return;
-            const r = think(s, ms, t);
-            if (d.ponder) {
-              /* Saat lawan berpikir, tebak langkah lawan lalu hitung respons kita.
-                 Kirim respons berdasarkan posisi hasil langkah lawan agar bisa langsung dipakai. */
-              if (r && r.m) {
-                const afterOpp = ap(s, r.m), replyMoves = legal(afterOpp);
-                if (replyMoves.length) {
-                  const reply = think(afterOpp, replyMoves, Math.max(180, Math.floor(t * 0.8)));
-                  if (reply && reply.m) postMessage({ id, ponder: true, key: afterOpp.b.join(',') + afterOpp.side, m: reply.m, opp: r.m, depth: reply.depth, done: n == times.length });
-                }
-              }
-            } else {
-              let better = false;
-              if (mkey(r.m) != mkey(shown)) {
-                /* ganti hanya bila langkah lama terbukti lebih lemah pada kedalaman yang sama */
-                dl = Date.now() + t;
-                nodes = 0;
-                try {
-                  better = r.score + nm(ap(s, shown), Math.max(0, r.depth - 1), -1e9, 1e9, 1) > 15;
-                } catch (x) {}
-                if (better) shown = r.m;
-              }
-              postMessage({ id, m: r.m, better, depth: r.depth, score: r.score, done: n == times.length });
-            }
-            setTimeout(slice, 0);
-          };
-          setTimeout(slice, 0);
-        };
-      }
-      let WK = null,
-        wid = 0,
-        wb = null,
-        wshown = null,
-        ponderCache = new Map();
-      try {
-        const core = SRC.slice(SRC.indexOf("/* ===== DATA & STATE"), SRC.indexOf("/* ===== LABEL ANALISIS"));
-        WK = new Worker(
-          URL.createObjectURL(
-            new Blob(
-              ["const own=(p,s)=>p&&(s==1)==(p==p.toUpperCase());\n", core, "\n(", workerMain.toString(), ")();"],
-              { type: "text/javascript" },
-            ),
-          ),
-        );
-        WK.onerror = () => (WK = null);
-        WK.onmessage = (e) => {
-          const d = e.data;
-          if (d.id != wid || G.b !== wb) return;
-          if (d.ponder) {
-            ponderCache.set(d.key, { m: d.m, opp: d.opp, depth: d.depth });
-            return;
-          }
-          if (busy) return;
-          if (d.better) {
-            hintM = d.m;
-            hint = [d.m.f, d.m.t];
-            wshown = d.m;
-            pend = null;
-            $("info").innerHTML =
-              `<span class="tag" style="background:#8e44ad">Diganti: lebih kuat</span> <b>${mtxt(G, d.m)}</b><br>Hitungan lebih dalam menemukan langkah yang lebih baik dari saran pertama.<div class="sm">Eval ${scTxt(d)}</div>`;
-            draw();
-          }
-          let x = $("deep");
-          if (!x) {
-            $("info").insertAdjacentHTML("afterbegin", '<div class="sm" id="deep"></div>');
-            x = $("deep");
-          }
-          x.textContent = (d.done ? "✔ Sudah dicek dalam" : "⏳ Memperdalam di latar") + " · kedalaman " + d.depth;
-        };
-      } catch (e) {
-        WK = null;
-      }
-      /* shown = langkah yang sedang disarankan; ponder = hitung saat giliran lawan; tanpa argumen = berhenti */
-      function bg(shown, ponder) {
-        if (!WK) return;
-        const id = ++wid;
-        wb = G.b;
-        wshown = shown;
-        if ((!shown && !ponder) || G.type == "ttt") return WK.postMessage({ id });
-        const s = { type: G.type, W: G.W, H: G.H, R: G.R, b: G.b, side: G.side, cr: G.cr };
-        WK.postMessage({ id, s, shown, ponder, ban: [...BANK] });
-      }
       function suggest(auto) {
         if (busy) return;
         const ttt = G.type == "ttt",
           ms = ttt ? genT(G, false, 0) : legal(G);
         if (!ms.length) return;
-        /* Gunakan hasil hitungan saat lawan berpikir jika posisinya cocok persis. */
-        const cached = !ttt && ponderCache.get(pkey(G.b, G.side));
-        if (cached && ms.some((m) => mkey(m) == mkey(cached.m))) {
-          ponderCache.delete(pkey(G.b, G.side));
-          hint = [cached.m.f, cached.m.t];
-          hintM = cached.m;
-          busy = 0;
-          $("info").innerHTML = `<span class="tag" style="background:#2980b9">Siap dari analisis lawan</span> <b>${mtxt(G, cached.m)}</b><br>Mesin sudah menghitung respons saat lawan berpikir; serangan dan keamanan bidak ikut diperiksa.<div class="sm">Kedalaman respons ${cached.depth}</div>`;
-          draw();
-          bg(cached.m);
-          return;
-        }
         busy = 1;
-        bg();
-        const tok = ++sTok;
+        pTok++;
         SG = meV() != 0 && G.side == meV() ? 1 : 0;
         KIL.length = 0;
         for (let i = 0; i < HIST.length; i++) HIST[i] >>= 2;
         $("info").textContent = "Mesin berpikir…";
         setTimeout(() => {
-          if (tok != sTok) return;
-          const pure = G.type == "ck" && G.R.pure; /* English: langsung langkah terbaik, tanpa jebakan */
-          const base = think(G, ms, pure && SG ? 400 : lvT());
+          const base = think(G, ms, lvT());
           let r = base;
-          if (SG && !pure) r = ttt ? trapT(G, ms, base) : expertTrap(G, ms, base);
+          if (SG) r = ttt ? trapT(G, ms, base) : expertTrap(G, ms, base);
           if (!ttt && !r.sit) r.sit = readSit(G);
           const L = r.guarded
             ? ["Dijaga dari blunder", "Umpan dibatalkan karena balasan lawan berisiko; dipakai langkah terbaik.", "#2980b9"]
@@ -2640,21 +2339,17 @@ function think(s, ms, time) {
           $("info").innerHTML += explain(G, r, L);
           busy = 0;
           if (auto) play(r.m);
-          else {
-            draw();
-            if (Math.abs(r.score) <= 28000) bg(r.m);
-          }
-        }, 20);
+          else draw();
+        }, 10);
       }
       function play(m) {
-        G.hist.push({ b: G.b, last: G.last, cr: G.cr, side: G.side });
+        G.hist.push({ b: G.b, last: G.last, cr: G.cr });
         const n = ap(G, m);
         G.b = n.b;
         G.side = n.side;
         G.cr = n.cr;
         G.last = [m.f, m.t];
-        sel = hint = hintM = pend = null;
-        $("info").innerHTML = "";
+        sel = hint = hintM = null;
         draw();
         after();
       }
@@ -2670,8 +2365,7 @@ function think(s, ms, time) {
         if (G.R.kc && G.type == "chess" && !G.b.includes(G.side == 1 ? "K" : "k"))
           return "Raja ditangkap – " + (G.side == 1 ? "Hitam" : "Putih") + " menang";
         if (ms.length) return "";
-        if (G.type != "chess")
-          return (G.side == 1 ? "Hitam" : "Putih") + (gen(G).length ? " menang (lawan hanya bisa mengulang posisi)" : " menang (lawan tak bisa jalan)");
+        if (G.type != "chess") return (G.side == 1 ? "Hitam" : "Putih") + " menang (lawan tak bisa jalan)";
         return inCheck(G)
           ? "SKAKMAT – " + (G.side == 1 ? "Hitam" : "Putih") + " menang"
           : "Stalemate – remis";
@@ -2679,14 +2373,29 @@ function think(s, ms, time) {
       function after() {
         const o = over();
         $("st").textContent =
-          o ||
-          "Giliran: " + sn(G.side) + (G.side == ME ? " (kamu)" : " (lawan)") + (G.type == "chess" && inCheck(G) ? " – SKAK!" : "");
-        if (!o && G.side == ME && !scanning) suggest(0); /* saran otomatis; bidak tetap digerakkan pemain */
-        else bg(null, !o && !scanning);
+          o || "Giliran: " + sn(G.side) + (G.type == "chess" && inCheck(G) ? " – SKAK!" : "");
+        if (!o && meV() && G.side == meV()) ponder(); /* tidak ada gerakan otomatis: semua bidak digerakkan pemain */
+      }
+      /* Pondering: saat pemain berpikir, mesin terus memperdalam posisi sekarang (tabel transposisi terisi),
+         sehingga saat saran diminta mesin langsung lebih dalam tanpa menunggu lebih lama. */
+      let pTok = 0;
+      function ponder() {
+        if (G.type == "ttt") return;
+        const tok = ++pTok,
+          b0 = G.b;
+        let n = 0;
+        const slice = () => {
+          if (tok != pTok || G.b !== b0 || busy || n++ >= 14 || scanning) return;
+          try {
+            const ms = legal(G);
+            if (ms.length > 1) think(G, ms, 140);
+          } catch (e) {}
+          setTimeout(slice, 20);
+        };
+        setTimeout(slice, 60);
       }
       /* ===== UI ===== */
       function draw() {
-        syncBan();
         const { W, H, b } = G,
           B = $("bd"),
           win = DOC.defaultView,
@@ -2722,8 +2431,7 @@ function think(s, ms, time) {
             (tg.includes(i) ? " tg" : "") +
             (G.last && G.last.includes(i) ? " lm" : "") +
             (wl.includes(i) ? " wn" : "") +
-            (hint && hint.includes(i) ? " h" : "") +
-            (hintM && hintM.cap && hintM.cap.includes(i) ? " cx" : "");
+            (hint && hint.includes(i) ? " h" : "");
           let ct = "";
           if (p) {
             const w = own(p, 1) ? "pw" : "pb",
@@ -2740,8 +2448,10 @@ function think(s, ms, time) {
       }
       /* ===== EVENT ===== */
       function labels() {
-        const t = $("ty").value == "ttt";
-        $("bs").textContent = "Aku main sebagai: " + (t ? (ME == 1 ? "❌ X" : "⭕ O") : ME == 1 ? "⚪ Putih" : "⚫ Hitam");
+        const t = $("ty").value == "ttt",
+          a = $("me").options;
+        a[0].text = t ? "X (saran X diperkuat)" : "⚪ Putih (saran Putih diperkuat)";
+        a[1].text = t ? "O (saran O diperkuat)" : "⚫ Hitam (saran Hitam diperkuat)";
       }
       $("bd").onclick = (e) => {
         const d = e.target.closest(".sq");
@@ -2753,41 +2463,15 @@ function think(s, ms, time) {
           if (m) play(m);
           return;
         }
-        if (pend) {
-          /* pilih jalur makan: klik bidak lawan yang mau dimakan */
-          const c = pend.filter((m) => m.cap.includes(i));
-          if (c.length && c.length < pend.length) {
-            if (c.length == 1) return play(c[0]);
-            pend = c;
-            return;
-          }
-          pend = null;
-        }
         if (sel != null) {
-          const c = ms.filter((m) => m.f == sel && m.t == i);
-          if (c.length > 1 && G.type == "ck") {
-            pend = c;
-            $("info").innerHTML = "<b>Ada " + c.length + " jalur ke kotak itu.</b> Klik bidak lawan yang mau dimakan.";
-            return;
-          }
-          if (c.length) return play(c[0]);
+          const m = ms.find((m) => m.f == sel && m.t == i);
+          if (m) return play(m);
         }
         sel = own(G.b[i], G.side) ? i : null;
         draw();
       };
       $("bn").onclick = mk;
-      /* sekali pencet: ganti warna (posisi permainan tidak direset) */
-      $("bs").onclick = () => {
-        if (busy) return;
-        ME = -ME;
-        ponderCache.clear();
-        sel = hint = hintM = pend = null;
-        if (G.type != "ttt") G.flip = ME == -1 ? 1 : 0;
-        $("info").innerHTML = "";
-        labels();
-        draw();
-        after();
-      };
+      $("bs").onclick = () => suggest(0);
       $("bp").onclick = () => {
         if (busy || over()) return;
         hintM ? play(hintM) : suggest(1);
@@ -2795,11 +2479,17 @@ function think(s, ms, time) {
       $("bt").onclick = () => {
         if (busy) return;
         G.side = -G.side;
-        ponderCache.clear();
-        sel = hint = hintM = pend = null;
-        $("info").innerHTML = "";
+        sel = hint = hintM = null;
         draw();
         after();
+      };
+      /* pilihan warna pemain: AI memegang warna lawan; papan diputar agar warna pemain ada di bawah */
+      $("me").onchange = () => {
+        mk();
+        if (G.type != "ttt") {
+          G.flip = meV() == -1 ? 1 : 0;
+          draw();
+        }
       };
       $("bf").onclick = () => {
         G.flip ^= 1;
@@ -2807,18 +2497,17 @@ function think(s, ms, time) {
       };
       $("bu").onclick = () => {
         if (busy) return;
-        const h = G.hist.pop();
-        if (!h) return;
-        bg();
-        G.b = h.b;
-        G.last = h.last;
-        G.cr = h.cr;
-        G.side = h.side;
-        sel = hint = hintM = pend = null;
-        $("info").innerHTML = "";
+        let n = 1;
+        while (n-- && G.hist.length) {
+          const h = G.hist.pop();
+          G.b = h.b;
+          G.last = h.last;
+          G.cr = h.cr;
+          G.side = -G.side;
+        }
+        sel = hint = hintM = null;
         draw();
-        /* tanpa saran otomatis di sini, supaya Undo bisa dipencet berturut-turut */
-        $("st").textContent = "Giliran: " + sn(G.side) + " · pencet ▶ Jalankan Saran bila perlu";
+        $("st").textContent = "Giliran: " + sn(G.side);
       };
       $("ty").onchange = () => {
         const t = $("ty").value,
@@ -2834,7 +2523,7 @@ function think(s, ms, time) {
         labels();
         mk();
       };
-      ["dbl", "kc", "cas", "force", "back", "fly", "rep"].forEach(
+      ["dbl", "kc", "cas", "force", "back", "fly"].forEach(
         (k) =>
           ($(k).onchange = () => {
             G.R[k] = $(k).checked;
@@ -2845,11 +2534,7 @@ function think(s, ms, time) {
             after();
           }),
       );
-      $("vr").addEventListener("input", () => ($("rep").checked = $("vr").value != "eng"));
-      $("dir").onchange = $("vr").onchange = () => {
-        if ($("vr").value == "free" && G.W == 10 && G.R.max) $("W").value = $("H").value = 8;
-        mk();
-      };
+      $("dir").onchange = mk;
       $("W").onchange = $("H").onchange = () => {
         if ($("ty").value == "ttt" && !kt) {
           const m = Math.max(+$("W").value || 3, +$("H").value || 3);
@@ -2995,17 +2680,12 @@ function think(s, ms, time) {
       $("bwin").onclick = floatWin;
 
       /* ===== VERSI & NOTIFIKASI UPDATE ===== */
-      const APP_VERSION = "1.12.0";
+      const APP_VERSION = "1.8.0";
       const CHANGELOG = [
-        "Checkers lebih mengutamakan keselamatan jumlah bidak dan mengurangi pengorbanan tanpa kompensasi",
-        "Nilai materi bidak dan Raja diperkuat agar mesin tidak mudah menukar rugi",
-        "Analisis saat lawan berpikir diperdalam; hitung ulang setelah langkah berbeda tetap dipercepat",
-        "Pertahanan bidak dan pemeriksaan balasan lawan ditingkatkan",
-        "Tombol 'Aku main sebagai' disinkronkan dengan saran otomatis",
-        "Dilarang mengulang posisi 3× (anti seri)",
-        "Cara bermain Rusia, Thailand, Brasil, Internasional",
-        "Saran cepat, lalu diperdalam hingga 6 detik di latar belakang",
-        "Mode English checkers: langkah terbaik murni",
+        "Rokade pendek & panjang",
+        "Mesin lebih kuat (tabel transposisi, null-move, LMR, mat/stalemate benar)",
+        "Expert: korban hanya bila ada jawaban tenang tak terduga",
+        "Baca situasi (fase, materi, ancaman)",
       ];
       const notified = new Set();
       $("ver").textContent = "Versi " + APP_VERSION + " · Baru: " + CHANGELOG.join(" · ");
@@ -3039,7 +2719,6 @@ function think(s, ms, time) {
       addEventListener("focus", checkUpdate);
       checkUpdate();
       addEventListener("resize", () => G && DOC === document && draw());
-      labels();
       mk();
     </script>
   </body>
