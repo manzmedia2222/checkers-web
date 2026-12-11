@@ -2012,9 +2012,9 @@ function think(s, ms, time) {
       }
 
       /* ===== ANALISIS LAWAN: prediksi balasan + penjaga blunder ===== */
-      /* Expert: anggaran waktu sangat kecil. EXMS = pencarian, EXTRAP = batas keras analisis jebakan (ms). */
-      const EXMS = 120,
-        EXTRAP = 130,
+      /* Expert: pencarian cepat; analisis respons utama dilakukan saat lawan berpikir. */
+      const EXMS = 650,
+        EXTRAP = 500,
         isX = () => SG;
       /* SG=1: giliran warna yang dipilih pemain -> Expert penuh.
          Warna lawan / bila tidak memilih -> mesin biasa (singkat, tanpa jebakan, tidak diperkuat). */
@@ -2028,8 +2028,9 @@ function think(s, ms, time) {
         if (c.w) return out;
         const rs = s.type == "ttt" ? genT(c, false, 1) : legal(c);
         if (!rs.length) return out;
-        const d = s.type == "ttt" ? (s.W * s.H <= 25 ? 3 : 2) : 3;
-        dl = Date.now() + 900;
+        /* Checkers: baca balasan lebih dalam agar bidak tidak mudah tertinggal. */
+        const d = s.type == "ttt" ? (s.W * s.H <= 25 ? 3 : 2) : s.type == "ck" ? 4 : 3;
+        dl = Date.now() + (s.type == "ck" ? EXTRAP : 900);
         nodes = 0;
         try {
           for (const o of order(c, rs)) {
@@ -2498,7 +2499,8 @@ function think(s, ms, time) {
         onmessage = (e) => {
           const d = e.data,
             id = (job = d.id),
-            times = d.ponder ? [200, 400, 800, 1500, 2500] : [500, 1000, 2000, 3000];
+            /* Analisis berlapis: sisi pemain dan prediksi lawan sama-sama diperiksa. */
+            times = d.ponder ? [250, 450, 700, 1000, 1400] : [1000, 1800, 3000, 4500, 6000];
           if (!d.s) return;
           const s = d.s;
           let shown = d.shown,
@@ -2510,7 +2512,17 @@ function think(s, ms, time) {
             const ms = legal(s);
             if (ms.length < 2) return;
             const r = think(s, ms, t);
-            if (!d.ponder) {
+            if (d.ponder) {
+              /* Saat lawan berpikir, tebak langkah lawan lalu hitung respons kita.
+                 Kirim respons berdasarkan posisi hasil langkah lawan agar bisa langsung dipakai. */
+              if (r && r.m) {
+                const afterOpp = ap(s, r.m), replyMoves = legal(afterOpp);
+                if (replyMoves.length) {
+                  const reply = think(afterOpp, replyMoves, Math.max(180, Math.floor(t * 0.8)));
+                  if (reply && reply.m) postMessage({ id, ponder: true, key: afterOpp.b.join(',') + afterOpp.side, m: reply.m, opp: r.m, depth: reply.depth, done: n == times.length });
+                }
+              }
+            } else {
               let better = false;
               if (mkey(r.m) != mkey(shown)) {
                 /* ganti hanya bila langkah lama terbukti lebih lemah pada kedalaman yang sama */
@@ -2531,7 +2543,8 @@ function think(s, ms, time) {
       let WK = null,
         wid = 0,
         wb = null,
-        wshown = null;
+        wshown = null,
+        ponderCache = new Map();
       try {
         const core = SRC.slice(SRC.indexOf("/* ===== DATA & STATE"), SRC.indexOf("/* ===== LABEL ANALISIS"));
         WK = new Worker(
@@ -2545,7 +2558,12 @@ function think(s, ms, time) {
         WK.onerror = () => (WK = null);
         WK.onmessage = (e) => {
           const d = e.data;
-          if (d.id != wid || G.b !== wb || busy) return;
+          if (d.id != wid || G.b !== wb) return;
+          if (d.ponder) {
+            ponderCache.set(d.key, { m: d.m, opp: d.opp, depth: d.depth });
+            return;
+          }
+          if (busy) return;
           if (d.better) {
             hintM = d.m;
             hint = [d.m.f, d.m.t];
@@ -2580,6 +2598,18 @@ function think(s, ms, time) {
         const ttt = G.type == "ttt",
           ms = ttt ? genT(G, false, 0) : legal(G);
         if (!ms.length) return;
+        /* Gunakan hasil hitungan saat lawan berpikir jika posisinya cocok persis. */
+        const cached = !ttt && ponderCache.get(pkey(G.b, G.side));
+        if (cached && ms.some((m) => mkey(m) == mkey(cached.m))) {
+          ponderCache.delete(pkey(G.b, G.side));
+          hint = [cached.m.f, cached.m.t];
+          hintM = cached.m;
+          busy = 0;
+          $("info").innerHTML = `<span class="tag" style="background:#2980b9">Siap dari analisis lawan</span> <b>${mtxt(G, cached.m)}</b><br>Mesin sudah menghitung respons saat lawan berpikir; serangan dan keamanan bidak ikut diperiksa.<div class="sm">Kedalaman respons ${cached.depth}</div>`;
+          draw();
+          bg(cached.m);
+          return;
+        }
         busy = 1;
         bg();
         const tok = ++sTok;
@@ -2750,6 +2780,7 @@ function think(s, ms, time) {
       $("bs").onclick = () => {
         if (busy) return;
         ME = -ME;
+        ponderCache.clear();
         sel = hint = hintM = pend = null;
         if (G.type != "ttt") G.flip = ME == -1 ? 1 : 0;
         $("info").innerHTML = "";
@@ -2764,6 +2795,7 @@ function think(s, ms, time) {
       $("bt").onclick = () => {
         if (busy) return;
         G.side = -G.side;
+        ponderCache.clear();
         sel = hint = hintM = pend = null;
         $("info").innerHTML = "";
         draw();
@@ -2963,12 +2995,14 @@ function think(s, ms, time) {
       $("bwin").onclick = floatWin;
 
       /* ===== VERSI & NOTIFIKASI UPDATE ===== */
-      const APP_VERSION = "1.9.2";
+      const APP_VERSION = "1.11.0";
       const CHANGELOG = [
-        "Tombol 'Aku main sebagai' + saran otomatis",
+        "Mesin Checkers diperkuat: pencarian lebih dalam untuk sisi pemain",
+        "Pertahanan bidak dan pemeriksaan balasan lawan ditingkatkan",
+        "Tombol 'Aku main sebagai' disinkronkan dengan saran otomatis",
         "Dilarang mengulang posisi 3× (anti seri)",
         "Cara bermain Rusia, Thailand, Brasil, Internasional",
-        "Saran cepat, lalu diperdalam di latar belakang",
+        "Saran cepat, lalu diperdalam hingga 6 detik di latar belakang",
         "Mode English checkers: langkah terbaik murni",
       ];
       const notified = new Set();
