@@ -1040,7 +1040,7 @@ function genK(s, co) {
         if (s.type == "ttt") return evT(s);
         if (s.type == "chess") return evC(s);
         const { b, W, H } = s,
-          KV = s.R.fly ? 360 : 300,
+          KV = s.R.fly ? 468 : 390,
           cx = (W - 1) / 2,
           cy = (H - 1) / 2;
         let t = 0,
@@ -1058,7 +1058,7 @@ function genK(s, co) {
             cen = -(Math.abs(c - cx) + Math.abs(r - cy));
           let v;
           if (p == "M" || p == "m") {
-            v = 100 + adv * 5 + cen * 2;
+            v = 130 + adv * 5 + cen * 2;
             if (w) nw++;
             else nb++;
             if (c == 0 || c == W - 1) v -= 6; /* bidak tepi kurang gerak */
@@ -1252,7 +1252,7 @@ function genK(s, co) {
         FAHB = new Int16Array(288),
         FKN = new Int16Array(576);
       function fbuild(W, H, fly) {
-        FKV = fly ? 360 : 300;
+        FKV = fly ? 468 : 390;
         FMDT = Math.min(12, 2 * Math.max(W, H));
         const cx = (W - 1) / 2,
           cy = (H - 1) / 2,
@@ -1264,8 +1264,8 @@ function genK(s, co) {
             edge = c == 0 || c == W - 1 ? 6 : 0,
             advW = H - 1 - r,
             advB = r;
-          FMW[i] = 100 + advW * 5 + cen * 2 - edge + (advW == 0 ? 14 : 0) + (advW == H - 2 ? 12 : 0);
-          FMB[i] = 100 + advB * 5 + cen * 2 - edge + (advB == 0 ? 14 : 0) + (advB == H - 2 ? 12 : 0);
+          FMW[i] = 130 + advW * 5 + cen * 2 - edge + (advW == 0 ? 14 : 0) + (advW == H - 2 ? 12 : 0);
+          FMB[i] = 130 + advB * 5 + cen * 2 - edge + (advB == 0 ? 14 : 0) + (advB == H - 2 ? 12 : 0);
           FKB[i] = FKV + cen * 3 - (c == 0 || c == W - 1 || r == 0 || r == H - 1 ? 8 : 0);
           for (let k = 0; k < 2; k++) {
             const dc = k ? 1 : -1;
@@ -2500,7 +2500,7 @@ function think(s, ms, time) {
           const d = e.data,
             id = (job = d.id),
             /* Analisis berlapis: sisi pemain dan prediksi lawan sama-sama diperiksa. */
-            times = d.ponder ? [250, 450, 700, 1000, 1400] : [1000, 1800, 3000, 4500, 6000];
+            times = d.ponder ? [300, 550, 850, 1200, 1600] : d.s.type == "ck" ? [350, 600, 900, 1250, 1600] : [1000, 1800, 3000, 4500, 6000];
           if (!d.s) return;
           const s = d.s;
           let shown = d.shown,
@@ -2995,9 +2995,11 @@ function think(s, ms, time) {
       $("bwin").onclick = floatWin;
 
       /* ===== VERSI & NOTIFIKASI UPDATE ===== */
-      const APP_VERSION = "1.11.0";
+      const APP_VERSION = "1.12.0";
       const CHANGELOG = [
-        "Mesin Checkers diperkuat: pencarian lebih dalam untuk sisi pemain",
+        "Checkers lebih mengutamakan keselamatan jumlah bidak dan mengurangi pengorbanan tanpa kompensasi",
+        "Nilai materi bidak dan Raja diperkuat agar mesin tidak mudah menukar rugi",
+        "Analisis saat lawan berpikir diperdalam; hitung ulang setelah langkah berbeda tetap dipercepat",
         "Pertahanan bidak dan pemeriksaan balasan lawan ditingkatkan",
         "Tombol 'Aku main sebagai' disinkronkan dengan saran otomatis",
         "Dilarang mengulang posisi 3× (anti seri)",
