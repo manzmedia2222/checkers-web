@@ -311,13 +311,14 @@
             <div id="rk">
               <div class="fld"><span>Cara bermain</span>
                 <select id="vr">
-                  <option value="free" selected>Bebas (atur sendiri)</option>
+                  <option value="eng" selected>🇬🇧 English / American</option>
+                  <option value="free">Bebas (atur sendiri)</option>
                   <option value="rus">🇷🇺 Rusia</option>
                   <option value="tha">🇹🇭 Thailand (Makhos)</option>
                   <option value="bra">🇧🇷 Brasil</option>
                   <option value="int">🌍 Internasional 10×10</option>
                 </select></div>
-              <label class="chk"><input type="checkbox" id="rep" checked /> Dilarang mengulang posisi 3× (anti seri)</label>
+              <label class="chk"><input type="checkbox" id="rep" /> Dilarang mengulang posisi 3× (anti seri)</label>
               <div class="fld"><span>Arah jalan</span>
                 <select id="dir">
                   <option value="d" selected>Diagonal (standar)</option>
@@ -337,6 +338,8 @@
 
           <details class="grp how">
             <summary>📖 Cara Bermain</summary>
+            <h4>🇬🇧 English / American</h4>
+            <ul><li>Papan 8×8, 12 bidak, Hitam jalan duluan.</li><li>Pion jalan dan makan hanya ke depan; Raja satu langkah ke segala diagonal.</li><li>Wajib makan, jalur bebas dipilih. Jadi Raja langsung mengakhiri giliran.</li><li>Posisi berulang 3× = seri, jadi larangan anti seri dimatikan di mode ini.</li></ul>
             <h4>🇷🇺 Rusia</h4>
             <ul><li>Papan 8×8, 12 bidak, Putih jalan duluan.</li><li>Pion jalan maju, boleh makan maju dan mundur.</li><li>Wajib makan, jalur makan bebas dipilih (tidak harus terbanyak).</li><li>Raja terbang sejauh diagonal kosong.</li><li>Pion yang menyentuh baris akhir saat makan langsung jadi Raja dan lanjut makan sebagai Raja.</li></ul>
             <h4>🇹🇭 Thailand (Makhos)</h4>
@@ -425,6 +428,7 @@
         sTok = 0,
         BANK = new Set();
       const VR = {
+        eng: { n: 8, first: -1, back: false, fly: false, max: false, mid: false, inst: false, short: false, pure: true },
         rus: { n: 8, first: 1, back: true, fly: true, max: false, mid: true, inst: false, short: false },
         tha: { n: 8, first: -1, back: false, fly: true, max: false, mid: false, inst: true, short: true, rows: 2 },
         bra: { n: 8, first: 1, back: true, fly: true, max: true, mid: false, inst: false, short: false },
@@ -515,6 +519,7 @@
             mid: !!(v && v.mid),
             inst: !!(v && v.inst),
             short: !!(v && v.short),
+            pure: !!(v && v.pure),
             k,
           },
           b: setup(t, W, H, $("dir").value, v && v.rows),
@@ -2493,7 +2498,7 @@ function think(s, ms, time) {
         onmessage = (e) => {
           const d = e.data,
             id = (job = d.id),
-            times = d.ponder ? [200, 400, 800, 1500, 2500] : [250, 500, 1000, 1800];
+            times = d.ponder ? [200, 400, 800, 1500, 2500] : [500, 1000, 2000, 3000];
           if (!d.s) return;
           const s = d.s;
           let shown = d.shown,
@@ -2584,9 +2589,10 @@ function think(s, ms, time) {
         $("info").textContent = "Mesin berpikir…";
         setTimeout(() => {
           if (tok != sTok) return;
-          const base = think(G, ms, lvT());
+          const pure = G.type == "ck" && G.R.pure; /* English: langsung langkah terbaik, tanpa jebakan */
+          const base = think(G, ms, pure && SG ? 400 : lvT());
           let r = base;
-          if (SG) r = ttt ? trapT(G, ms, base) : expertTrap(G, ms, base);
+          if (SG && !pure) r = ttt ? trapT(G, ms, base) : expertTrap(G, ms, base);
           if (!ttt && !r.sit) r.sit = readSit(G);
           const L = r.guarded
             ? ["Dijaga dari blunder", "Umpan dibatalkan karena balasan lawan berisiko; dipakai langkah terbaik.", "#2980b9"]
@@ -2807,6 +2813,7 @@ function think(s, ms, time) {
             after();
           }),
       );
+      $("vr").addEventListener("input", () => ($("rep").checked = $("vr").value != "eng"));
       $("dir").onchange = $("vr").onchange = () => {
         if ($("vr").value == "free" && G.W == 10 && G.R.max) $("W").value = $("H").value = 8;
         mk();
@@ -2956,12 +2963,13 @@ function think(s, ms, time) {
       $("bwin").onclick = floatWin;
 
       /* ===== VERSI & NOTIFIKASI UPDATE ===== */
-      const APP_VERSION = "1.9.1";
+      const APP_VERSION = "1.9.2";
       const CHANGELOG = [
         "Tombol 'Aku main sebagai' + saran otomatis",
         "Dilarang mengulang posisi 3× (anti seri)",
         "Cara bermain Rusia, Thailand, Brasil, Internasional",
         "Saran cepat, lalu diperdalam di latar belakang",
+        "Mode English checkers: langkah terbaik murni",
       ];
       const notified = new Set();
       $("ver").textContent = "Versi " + APP_VERSION + " · Baru: " + CHANGELOG.join(" · ");
